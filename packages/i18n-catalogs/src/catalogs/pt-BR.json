@@ -649,6 +649,21 @@
         "generic": "Não foi possível encerrar a sessão — por favor tente novamente."
       }
     },
+    "restartSessionAction": {
+      "label": "Reiniciar sessão",
+      "ariaLabel": "Reiniciar esta sessão"
+    },
+    "restartSessionConfirm": {
+      "title": "Reiniciar esta sessão?",
+      "body": "Reiniciar reabre o debate para todos e retorna a sessão ao vivo.",
+      "confirmLabel": "Reiniciar sessão",
+      "inFlightLabel": "Reiniciando…",
+      "cancelLabel": "Cancelar",
+      "errors": {
+        "notEnded": "Esta sessão não está encerrada no momento.",
+        "generic": "Não foi possível reiniciar a sessão — por favor tente novamente."
+      }
+    },
     "globalKeymap": {
       "escLabel": "Sair do modo / limpar alvo",
       "helpLabel": "Mostrar atalhos de teclado"

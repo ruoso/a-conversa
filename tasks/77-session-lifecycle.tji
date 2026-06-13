@@ -54,6 +54,7 @@ task session_lifecycle "Session lifecycle controls" {
     task sl_mod_restart_action "Moderator 'Restart session' button" {
       effort 0.5d
       allocate team
+      complete 100
       depends !!sl_restart_endpoint, !sl_mod_end_action
       note "Companion to the end action: shown only for an ended session, calls POST /api/sessions/:id/restart and returns the operator to the live operate view. Confirm-before-restart; surfaces the 409 not-ended case. Same localization + axe requirements as the end action."
     }

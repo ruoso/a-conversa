@@ -649,6 +649,21 @@
         "generic": "Could not end the session — please try again."
       }
     },
+    "restartSessionAction": {
+      "label": "Restart session",
+      "ariaLabel": "Restart this session"
+    },
+    "restartSessionConfirm": {
+      "title": "Restart this session?",
+      "body": "Restarting reopens the debate for everyone and returns the session to live.",
+      "confirmLabel": "Restart session",
+      "inFlightLabel": "Restarting…",
+      "cancelLabel": "Cancel",
+      "errors": {
+        "notEnded": "This session is not currently ended.",
+        "generic": "Could not restart the session — please try again."
+      }
+    },
     "globalKeymap": {
       "escLabel": "Exit mode / clear target",
       "helpLabel": "Show keyboard shortcuts"

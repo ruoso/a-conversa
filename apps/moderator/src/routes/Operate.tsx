@@ -100,6 +100,8 @@ import { SnapshotActionButton } from '../layout/SnapshotActionButton';
 import { SnapshotLabelInputMount } from '../layout/SnapshotLabelInputMount';
 import { EndSessionActionButton } from '../layout/EndSessionActionButton';
 import { EndSessionConfirmMount } from '../layout/EndSessionConfirmMount';
+import { RestartSessionActionButton } from '../layout/RestartSessionActionButton';
+import { RestartSessionConfirmMount } from '../layout/RestartSessionConfirmMount';
 import { KeymapHelpButton } from '../layout/KeymapHelpButton';
 import { KeymapHelpMount } from '../layout/KeymapHelpMount';
 import { useGlobalKeymap } from '../layout/useGlobalKeymap';
@@ -371,6 +373,7 @@ function OperateRouteInner(props: { sessionId: string }): ReactElement {
           <>
             <SnapshotActionButton />
             <EndSessionActionButton />
+            <RestartSessionActionButton sessionId={sessionId} />
             <KeymapHelpButton />
             <RightSidebar
               pendingProposalsSlot={<PendingProposalsPane sessionId={sessionId} />}
@@ -394,6 +397,14 @@ function OperateRouteInner(props: { sessionId: string }): ReactElement {
        * the `POST /api/sessions/:id/end` it issues on confirm.
        */}
       <EndSessionConfirmMount sessionId={sessionId} />
+      {/*
+       * Sibling of `<OperateLayout>`, next to `<EndSessionConfirmMount>`
+       * — the confirm-before-restart overlay for the session-restart
+       * lifecycle action (sl_mod_restart_action Decision §D2). Same
+       * fixed-overlay-outside-the-grid rationale; needs `sessionId` for
+       * the `POST /api/sessions/:id/restart` it issues on confirm.
+       */}
+      <RestartSessionConfirmMount sessionId={sessionId} />
       {/*
        * Sibling of `<OperateLayout>`, next to `<SnapshotLabelInputMount>`
        * — the `?`-toggled keymap-help overlay (mod_keymap_help_overlay
