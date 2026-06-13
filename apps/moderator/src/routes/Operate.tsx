@@ -102,6 +102,7 @@ import { EndSessionActionButton } from '../layout/EndSessionActionButton';
 import { EndSessionConfirmMount } from '../layout/EndSessionConfirmMount';
 import { RestartSessionActionButton } from '../layout/RestartSessionActionButton';
 import { RestartSessionConfirmMount } from '../layout/RestartSessionConfirmMount';
+import { ReplayLinkAction } from '../layout/ReplayLinkAction';
 import { KeymapHelpButton } from '../layout/KeymapHelpButton';
 import { KeymapHelpMount } from '../layout/KeymapHelpMount';
 import { useGlobalKeymap } from '../layout/useGlobalKeymap';
@@ -374,6 +375,7 @@ function OperateRouteInner(props: { sessionId: string }): ReactElement {
             <SnapshotActionButton />
             <EndSessionActionButton />
             <RestartSessionActionButton sessionId={sessionId} />
+            <ReplayLinkAction sessionId={sessionId} />
             <KeymapHelpButton />
             <RightSidebar
               pendingProposalsSlot={<PendingProposalsPane sessionId={sessionId} />}

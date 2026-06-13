@@ -399,6 +399,28 @@ export default defineConfig({
       },
       metadata: { locale },
     })),
+    // Replay-link live-surface affordance e2e
+    // (session_lifecycle.sl_live_replay_link.sl_replay_link_moderator,
+    // refinement `tasks/refinements/session_lifecycle/sl_replay_link_moderator.md`).
+    // Three per-locale projects so the localized Replay link label is
+    // exercised in en-US / pt-BR / es-419 (ADR 0024), plus an axe gate over
+    // the operate view with the link present (ADR 0040). Same auth +
+    // locale-cookie posture as the sibling lifecycle-action projects: each
+    // project loads alice's bootstrap jar via `setup-auth` and the spec
+    // overrides the `aconversa_locale` cookie to the project's locale in a
+    // `beforeEach`.
+    ...SUPPORTED_LOCALES.map((locale) => ({
+      name: `chromium-replay-link-${locale}`,
+      testMatch: /moderator-replay-link\.spec\.ts$/,
+      dependencies: ['setup-auth'],
+      use: {
+        ...devices['Desktop Chrome'],
+        locale,
+        ignoreHTTPSErrors: true,
+        storageState: AUTH_STORAGE_STATE_PATH,
+      },
+      metadata: { locale },
+    })),
     // Participant skeleton e2e (participant_ui.part_shell.part_app_skeleton,
     // refinement `tasks/refinements/participant-ui/part_app_skeleton.md`).
     // Drives a logged-in browser to a `/p/sessions/<uuid>/invite?role=...`

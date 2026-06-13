@@ -65,6 +65,7 @@ task session_lifecycle "Session lifecycle controls" {
     task sl_replay_link_moderator "Replay link on the moderator surface" {
       effort 0.5d
       allocate team
+      complete 100
       note "Add a 'replay' affordance to the live moderator surface that opens the session's replay (ADR 0043 client-side position navigation; ADR 0045 visibility gating). Available while the session is live so the operator can scrub the log-so-far — opens the replay as a separate surface/tab, it does not replace the running operate view."
     }
     task sl_replay_link_participant "Replay link on the participant surface" {

@@ -653,6 +653,10 @@
       "label": "Restart session",
       "ariaLabel": "Restart this session"
     },
+    "replayLinkAction": {
+      "label": "Replay",
+      "ariaLabel": "Open this session's replay in a new tab"
+    },
     "restartSessionConfirm": {
       "title": "Restart this session?",
       "body": "Restarting reopens the debate for everyone and returns the session to live.",

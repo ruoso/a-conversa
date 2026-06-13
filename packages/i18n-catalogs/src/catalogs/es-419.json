@@ -653,6 +653,10 @@
       "label": "Reiniciar sesión",
       "ariaLabel": "Reiniciar esta sesión"
     },
+    "replayLinkAction": {
+      "label": "Repetición",
+      "ariaLabel": "Abrir la repetición de esta sesión en una pestaña nueva"
+    },
     "restartSessionConfirm": {
       "title": "¿Reiniciar esta sesión?",
       "body": "Reiniciar reabre el debate para todos y devuelve la sesión a en vivo.",
