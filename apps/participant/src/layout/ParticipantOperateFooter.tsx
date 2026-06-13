@@ -15,6 +15,7 @@ import type { ReactElement } from 'react';
 
 import { ParticipantStatusIndicator } from './ParticipantStatusIndicator';
 import { ParticipantDiagnosticsList } from './ParticipantDiagnosticsList';
+import { ParticipantReplayLink } from './ParticipantReplayLink';
 
 export interface ParticipantOperateFooterProps {
   readonly sessionId: string;
@@ -28,7 +29,13 @@ export function ParticipantOperateFooter(props: ParticipantOperateFooterProps): 
       className="flex w-full items-center justify-between gap-4"
     >
       <ParticipantStatusIndicator />
-      <ParticipantDiagnosticsList sessionId={sessionId} />
+      {/* Operate-only affordance cluster (right): the replay link joins
+          the diagnostics toggle as a sibling compact footer affordance
+          (Decision §D5). */}
+      <div className="flex items-center gap-2">
+        <ParticipantReplayLink sessionId={sessionId} />
+        <ParticipantDiagnosticsList sessionId={sessionId} />
+      </div>
     </div>
   );
 }

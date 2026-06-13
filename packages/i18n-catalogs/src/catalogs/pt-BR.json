@@ -1118,6 +1118,10 @@
       "reconnecting": "Reconectando…",
       "closed": "Desconectado"
     },
+    "replayLink": {
+      "label": "Reprise",
+      "ariaLabel": "Abrir a reprise desta sessão em uma nova aba"
+    },
     "inviteAcceptance": {
       "title": "Entrar neste debate",
       "hint": "Você está entrando neste debate como {role} como {name}",

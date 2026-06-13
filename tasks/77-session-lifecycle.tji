@@ -71,6 +71,7 @@ task session_lifecycle "Session lifecycle controls" {
     task sl_replay_link_participant "Replay link on the participant surface" {
       effort 0.5d
       allocate team
+      complete 100
       note "Same replay affordance on the debater tablet surface; authenticated-debater visibility per ADR 0045. Opens the replay without leaving the live session."
     }
     task sl_replay_link_audience "Replay link on the audience surface" {

@@ -443,11 +443,16 @@ export default defineConfig({
       // `part_history_list` widens it again to accept
       // `participant-history.spec.ts` (the History tab + reverse-chrono
       // change-history list, reachable now this leaf wires the tab).
+      // `sl_replay_link_participant` widens it again to accept
+      // `participant-replay-link.spec.ts` (the operate-footer Replay link:
+      // presence + /a/replay href + target=_blank + axe), single-locale
+      // en-US per the participant e2e convention rather than per-locale
+      // projects (Decision §D6).
       // Same browser profile (single locale en-US, ignoreHTTPSErrors
       // for the OIDC redirect, bootstrap auth jar from setup-auth);
       // no new project. Decisions §7 of both refinements.
       testMatch:
-        /participant-(skeleton-smoke|invite-acceptance|lobby|graph-render|pending-proposals|history)\.spec\.ts$/,
+        /participant-(skeleton-smoke|invite-acceptance|lobby|graph-render|pending-proposals|history|replay-link)\.spec\.ts$/,
       dependencies: ['setup-auth'],
       use: {
         ...devices['Desktop Chrome'],
