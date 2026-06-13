@@ -69,7 +69,7 @@ Two run modes:
 
 CI runs the compose-driven path on every PR via the `e2e-playwright` job in [`.github/workflows/ci.yml`](.github/workflows/ci.yml). On failure the job uploads `playwright-report/` and `test-results/` (traces / videos / screenshots) as workflow artifacts.
 
-Browser binaries are installed CI-job-locally via `pnpm exec playwright install chromium --with-deps`; the runtime Docker image never bakes Chromium.
+Browser binaries are installed CI-job-locally via `pnpm exec playwright install chromium --with-deps`; the runtime Docker image never bakes Chromium. Locally, `make test:e2e:compose` installs Chromium on demand (a `pnpm exec playwright install chromium` step at the top of the recipe), so the one-time browser install is no longer a prerequisite for that one-shot path — it stays recommended only for the `make up` + `make test:e2e` fast-iteration loop.
 
 ### Pre-commit hook
 

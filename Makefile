@@ -94,7 +94,18 @@ test\:e2e:
 # browser flows against the dev compose; the prod-mode boot gates
 # (strict secrets, CORS lockdown) are exercised by CI's dedicated
 # `e2e-playwright` job, not by this local convenience target.
+#
+# The `playwright install chromium` step makes this target self-healing
+# for first-time runners: a missing Chromium binary is fetched before
+# the suite runs (and a warm cache short-circuits to a fast no-op,
+# printing "browser is already installed"). Placed up front so a
+# cold-cache download happens ahead of the bring-up rather than letting
+# every browser-driven spec fail late at `browserType.launch`. No
+# `--with-deps`: a Make target must not silently `sudo apt-get`; if a
+# system lib is missing Playwright's launch error names the fix. CI
+# installs explicitly with `--with-deps` and does not use this target.
 test\:e2e\:compose:
+	@pnpm exec playwright install chromium
 	@$(MAKE) down-v
 	@$(MAKE) up
 	@echo "[waiting for /healthz to flip to 200]"

@@ -147,6 +147,8 @@ pnpm exec playwright install chromium --with-deps   # browser binaries (runner-l
 echo '127.0.0.1  authelia.aconversa.local' | sudo tee -a /etc/hosts  # see "Host resolution for Authelia"
 ```
 
+The `pnpm exec playwright install chromium --with-deps` line is now **optional for the `make test:e2e:compose` path**: that target installs Chromium on demand (a `pnpm exec playwright install chromium` step at the top of its recipe — binary only, no `--with-deps`, so it never `sudo`s) before running the suite, and short-circuits to a fast no-op on a warm cache. It is still recommended for the `make up` + `pnpm run test:e2e` fast-iteration loop below, which does not self-install. (CI installs explicitly with `--with-deps` and does not use the compose target.)
+
 Per-run flow:
 
 ```sh

@@ -111,6 +111,7 @@ task session_lifecycle "Session lifecycle controls" {
   task sl_e2e_browser_install "Playwright browser install/check in local e2e target" {
     effort 0.5d
     allocate team
+    complete 100
     note "Source of debt: sl_mod_end_action (tasks/refinements/session_lifecycle/sl_mod_end_action.md). make test:e2e:compose assumes Playwright browsers are pre-installed on the host (unlike CI, which runs playwright install chromium --with-deps); the fixer sub-agent had to manually run pnpm exec playwright install chromium to unblock the e2e gate. Add a browser-install/check step (or pre-flight check) to the local compose e2e target so first-time runners don't hit 'Executable doesn't exist' at browserType.launch."
   }
 }
