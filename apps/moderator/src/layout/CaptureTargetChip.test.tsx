@@ -169,10 +169,13 @@ describe('CaptureTargetChip — empty state', () => {
     expect(screen.getByTestId('capture-target-chip-label').textContent).toBe('No target yet');
   });
 
-  it('carries the dimmed text-slate-400 class in the empty state', async () => {
+  // `text-slate-500` (not `-400`): on the chip's `bg-white`, slate-400 is
+  // only 2.63:1 — under the WCAG AA 4.5:1 floor (ADR 0040); slate-500 is
+  // 4.76:1 and stays visibly muted against the slate-700 filled state.
+  it('carries the dimmed text-slate-500 class in the empty state', async () => {
     await renderChip();
     const chip = screen.getByTestId('capture-target-chip');
-    expect(chip.className).toContain('text-slate-400');
+    expect(chip.className).toContain('text-slate-500');
   });
 
   it('does NOT render the override marker in the empty state', async () => {

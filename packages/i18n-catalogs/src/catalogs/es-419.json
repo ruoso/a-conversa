@@ -634,6 +634,21 @@
       "ariaLabel": "Tomar una instantánea de la posición actual del registro de eventos",
       "shortcutHint": "Cmd/Ctrl+S"
     },
+    "endSessionAction": {
+      "label": "Finalizar sesión",
+      "ariaLabel": "Finalizar esta sesión"
+    },
+    "endSessionConfirm": {
+      "title": "¿Finalizar esta sesión?",
+      "body": "Finalizar la sesión detiene el debate en vivo para todos. Esto no se puede deshacer.",
+      "confirmLabel": "Finalizar sesión",
+      "inFlightLabel": "Finalizando…",
+      "cancelLabel": "Cancelar",
+      "errors": {
+        "alreadyEnded": "Esta sesión ya ha finalizado.",
+        "generic": "No se pudo finalizar la sesión — por favor vuelve a intentarlo."
+      }
+    },
     "globalKeymap": {
       "escLabel": "Salir del modo / limpiar objetivo",
       "helpLabel": "Mostrar atajos de teclado"

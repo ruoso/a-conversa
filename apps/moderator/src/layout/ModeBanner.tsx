@@ -43,7 +43,9 @@ export function ModeBanner(): ReactElement {
       <span data-testid="mode-banner-label" className="font-medium text-slate-700">
         {t(labelKey)}
       </span>
-      <span data-testid="mode-banner-description" className="text-slate-500">
+      {/* `text-slate-600`: on the `bg-slate-100` bottom strip, slate-500 is
+          4.34:1 — under the WCAG AA 4.5:1 floor (ADR 0040). */}
+      <span data-testid="mode-banner-description" className="text-slate-600">
         {t(descriptionKey)}
       </span>
     </div>

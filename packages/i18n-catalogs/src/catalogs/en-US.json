@@ -634,6 +634,21 @@
       "ariaLabel": "Snapshot the current event-log position",
       "shortcutHint": "Cmd/Ctrl+S"
     },
+    "endSessionAction": {
+      "label": "End session",
+      "ariaLabel": "End this session"
+    },
+    "endSessionConfirm": {
+      "title": "End this session?",
+      "body": "Ending the session stops the live debate for everyone. This cannot be undone.",
+      "confirmLabel": "End session",
+      "inFlightLabel": "Ending…",
+      "cancelLabel": "Cancel",
+      "errors": {
+        "alreadyEnded": "This session has already ended.",
+        "generic": "Could not end the session — please try again."
+      }
+    },
     "globalKeymap": {
       "escLabel": "Exit mode / clear target",
       "helpLabel": "Show keyboard shortcuts"

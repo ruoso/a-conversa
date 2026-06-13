@@ -98,6 +98,8 @@ import { PendingProposalsPane } from '../layout/PendingProposalsPane';
 import { RightSidebar } from '../layout/RightSidebar';
 import { SnapshotActionButton } from '../layout/SnapshotActionButton';
 import { SnapshotLabelInputMount } from '../layout/SnapshotLabelInputMount';
+import { EndSessionActionButton } from '../layout/EndSessionActionButton';
+import { EndSessionConfirmMount } from '../layout/EndSessionConfirmMount';
 import { KeymapHelpButton } from '../layout/KeymapHelpButton';
 import { KeymapHelpMount } from '../layout/KeymapHelpMount';
 import { useGlobalKeymap } from '../layout/useGlobalKeymap';
@@ -368,6 +370,7 @@ function OperateRouteInner(props: { sessionId: string }): ReactElement {
         rightSidebar={
           <>
             <SnapshotActionButton />
+            <EndSessionActionButton />
             <KeymapHelpButton />
             <RightSidebar
               pendingProposalsSlot={<PendingProposalsPane sessionId={sessionId} />}
@@ -383,6 +386,14 @@ function OperateRouteInner(props: { sessionId: string }): ReactElement {
        * the grid (mod_snapshot_label_input Decision §3).
        */}
       <SnapshotLabelInputMount />
+      {/*
+       * Sibling of `<OperateLayout>`, next to `<SnapshotLabelInputMount>`
+       * — the confirm-before-end overlay for the session-end lifecycle
+       * action (sl_mod_end_action Decision §D2). Same
+       * fixed-overlay-outside-the-grid rationale; needs `sessionId` for
+       * the `POST /api/sessions/:id/end` it issues on confirm.
+       */}
+      <EndSessionConfirmMount sessionId={sessionId} />
       {/*
        * Sibling of `<OperateLayout>`, next to `<SnapshotLabelInputMount>`
        * — the `?`-toggled keymap-help overlay (mod_keymap_help_overlay

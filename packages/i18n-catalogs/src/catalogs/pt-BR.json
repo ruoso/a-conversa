@@ -634,6 +634,21 @@
       "ariaLabel": "Capturar um instantâneo da posição atual do log de eventos",
       "shortcutHint": "Cmd/Ctrl+S"
     },
+    "endSessionAction": {
+      "label": "Encerrar sessão",
+      "ariaLabel": "Encerrar esta sessão"
+    },
+    "endSessionConfirm": {
+      "title": "Encerrar esta sessão?",
+      "body": "Encerrar a sessão interrompe o debate ao vivo para todos. Isso não pode ser desfeito.",
+      "confirmLabel": "Encerrar sessão",
+      "inFlightLabel": "Encerrando…",
+      "cancelLabel": "Cancelar",
+      "errors": {
+        "alreadyEnded": "Esta sessão já foi encerrada.",
+        "generic": "Não foi possível encerrar a sessão — por favor tente novamente."
+      }
+    },
     "globalKeymap": {
       "escLabel": "Sair do modo / limpar alvo",
       "helpLabel": "Mostrar atalhos de teclado"

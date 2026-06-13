@@ -108,7 +108,10 @@ const CHIP_BASE_CLASSES =
 
 const CHIP_FILLED_CLASSES = 'text-slate-700';
 
-const CHIP_EMPTY_CLASSES = 'text-slate-400';
+// `text-slate-500` (not `-400`): on the chip's `bg-white`, slate-400 is
+// only 2.63:1 — well under the WCAG AA 4.5:1 floor (ADR 0040); slate-500 is
+// 4.76:1 and stays visibly muted against the slate-700 filled state.
+const CHIP_EMPTY_CLASSES = 'text-slate-500';
 
 const OVERRIDE_MARKER_CLASSES = 'inline-block h-1.5 w-1.5 rounded-full bg-amber-500';
 

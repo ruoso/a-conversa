@@ -47,6 +47,7 @@ task session_lifecycle "Session lifecycle controls" {
     task sl_mod_end_action "Moderator 'End session' button" {
       effort 0.5d
       allocate team
+      complete 100
       depends backend.session_management.end_session_endpoint
       note "The missing operator control for the already-shipped end endpoint (its refinement, tasks/refinements/backend/end_session_endpoint.md, names this UI as its client contract). Add an 'End session' action to the moderator session surface, modeled on the existing snapshot action button; confirm-before-end (ending is a visible state change) and surface the 409 already-ended case. Localized en-US/pt-BR/es-419 (ADR 0024); axe per ADR 0040."
     }
@@ -104,5 +105,11 @@ task session_lifecycle "Session lifecycle controls" {
     allocate team
     depends !sl_e2e
     note "Fold the end/restart lifecycle and the live↔replay cross-links into DESIGN.md and docs/architecture.md; document the moderator end/restart controls in docs/moderator-ui.md. Amendment pass over what this touches: the `session-restarted` event kind (alongside the session lifecycle events / ADR 0021 envelope), the relaxed D6 'exactly one' invariant in the session_discovery refinements, and ADR 0045 replay-visibility scope now that replay is reachable from the live surfaces."
+  }
+
+  task sl_e2e_browser_install "Playwright browser install/check in local e2e target" {
+    effort 0.5d
+    allocate team
+    note "Source of debt: sl_mod_end_action (tasks/refinements/session_lifecycle/sl_mod_end_action.md). make test:e2e:compose assumes Playwright browsers are pre-installed on the host (unlike CI, which runs playwright install chromium --with-deps); the fixer sub-agent had to manually run pnpm exec playwright install chromium to unblock the e2e gate. Add a browser-install/check step (or pre-flight check) to the local compose e2e target so first-time runners don't hit 'Executable doesn't exist' at browserType.launch."
   }
 }

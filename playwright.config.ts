@@ -352,6 +352,31 @@ export default defineConfig({
         storageState: AUTH_STORAGE_STATE_PATH,
       },
     },
+    // End-session lifecycle action e2e
+    // (session_lifecycle.sl_mod_lifecycle_actions.sl_mod_end_action,
+    // refinement `tasks/refinements/session_lifecycle/sl_mod_end_action.md`).
+    // Three per-locale projects so the localized End-session button label
+    // and confirm-dialog title are exercised in en-US / pt-BR / es-419
+    // (ADR 0024), plus the dialog-open axe gate (ADR 0040). Unlike the
+    // unauthenticated `chromium-<locale>` smoke projects, this surface is
+    // behind auth (the operate route), so each project loads alice's
+    // bootstrap jar via `setup-auth` (which carries an en-US locale
+    // cookie) — the spec overrides the `aconversa_locale` cookie to the
+    // project's locale in a `beforeEach` so the SPA's first paint matches.
+    // Same `ignoreHTTPSErrors` posture as the sibling authed projects for
+    // the OIDC self-signed cert crossed during the setup dance.
+    ...SUPPORTED_LOCALES.map((locale) => ({
+      name: `chromium-end-session-${locale}`,
+      testMatch: /moderator-end-session\.spec\.ts$/,
+      dependencies: ['setup-auth'],
+      use: {
+        ...devices['Desktop Chrome'],
+        locale,
+        ignoreHTTPSErrors: true,
+        storageState: AUTH_STORAGE_STATE_PATH,
+      },
+      metadata: { locale },
+    })),
     // Participant skeleton e2e (participant_ui.part_shell.part_app_skeleton,
     // refinement `tasks/refinements/participant-ui/part_app_skeleton.md`).
     // Drives a logged-in browser to a `/p/sessions/<uuid>/invite?role=...`

@@ -156,7 +156,9 @@ const KIND_CHIP_CLASSES =
 const SUMMARY_CLASSES = 'flex-1 truncate text-sm';
 const AUTHOR_CLASSES = 'flex-shrink-0 text-xs text-slate-500';
 const TIMESTAMP_CLASSES = 'flex-shrink-0 text-xs text-slate-500';
-const EMPTY_STATE_CLASSES = 'italic text-slate-500';
+// `text-slate-600` (not `-500`): on the `bg-slate-100` sidebar, slate-500
+// is 4.34:1 — below the WCAG AA 4.5:1 floor (ADR 0040); slate-600 clears it.
+const EMPTY_STATE_CLASSES = 'italic text-slate-600';
 // Per `mod_commit_button` Decision §2 + §3 — secondary-density button,
 // emerald-700 palette ("commit / land" semantically — green for "go").
 // WCAG AA: white-on-emerald-700 ≈ 5.96:1 (pass); slate-500-on-slate-100
