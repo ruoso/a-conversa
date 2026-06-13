@@ -1309,6 +1309,10 @@
     "segmentMarker": {
       "prefix": "Current segment"
     },
+    "replayLink": {
+      "label": "Replay",
+      "ariaLabel": "Open this session's replay in a new tab"
+    },
     "replay": {
       "loading": "Loading replay…",
       "unavailableTitle": "Replay unavailable",

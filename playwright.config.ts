@@ -481,7 +481,10 @@ export default defineConfig({
       // declared against `aud_session_url` by four upstream audience
       // refinements). Mirrors the `chromium-participant-skeleton` regex
       // widening pattern (`participant-(skeleton-smoke|invite-acceptance|lobby|graph-render|pending-proposals)`).
-      testMatch: /audience-(skeleton-smoke|live-session)\.spec\.ts$/,
+      // `sl_replay_link_audience` widens it again to accept
+      // `audience-replay-link.spec.ts` (the live→replay link's
+      // presence + href + target + axe pin — Decision §D6).
+      testMatch: /audience-(skeleton-smoke|live-session|replay-link)\.spec\.ts$/,
       dependencies: ['setup-auth'],
       use: {
         ...devices['Desktop Chrome'],

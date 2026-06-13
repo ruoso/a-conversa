@@ -77,6 +77,7 @@ task session_lifecycle "Session lifecycle controls" {
     task sl_replay_link_audience "Replay link on the audience surface" {
       effort 0.5d
       allocate team
+      complete 100
       note "Same replay affordance on the audience surface; anonymous on public sessions, auth-gated on private ones per ADR 0045. Pairs with the 'go live' return link (sl_replay_go_live) for a round trip between the live feed and its replay."
     }
   }

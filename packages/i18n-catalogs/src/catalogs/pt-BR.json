@@ -1309,6 +1309,10 @@
     "segmentMarker": {
       "prefix": "Segmento atual"
     },
+    "replayLink": {
+      "label": "Reprise",
+      "ariaLabel": "Abrir a reprise desta sessão em uma nova aba"
+    },
     "replay": {
       "loading": "Carregando replay…",
       "unavailableTitle": "Replay indisponível",

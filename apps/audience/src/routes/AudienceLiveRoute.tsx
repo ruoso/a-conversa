@@ -33,6 +33,7 @@ import { WsRequestError, useWsClient } from '@a-conversa/shell';
 
 import { AudienceGraphView } from '../graph/GraphView.js';
 import { useAudienceLogPosition } from '../state/useAudienceLogPosition.js';
+import { AudienceReplayLink } from './AudienceReplayLink.js';
 import { ChapterMarker } from './ChapterMarker.js';
 import { PrivateSessionCta } from './PrivateSessionCta.js';
 
@@ -98,6 +99,12 @@ export function AudienceLiveRoute(): ReactElement {
     <div className="relative h-screen w-screen">
       <AudienceGraphView />
       <ChapterMarker sessionId={sessionId ?? ''} />
+      {/* Replay link — a bottom-right corner overlay, opposite the
+          bottom-left chapter marker. Always present when a session is in
+          scope (Decision §D3 — no client visibility gate; the server
+          re-enforces at the replay load). Gated on a present `sessionId`
+          only to avoid building a dead `/a/replay/` href. */}
+      {sessionId !== undefined && sessionId !== '' && <AudienceReplayLink sessionId={sessionId} />}
       {subscribeRejection === 'not-found' && <PrivateSessionCta />}
     </div>
   );
