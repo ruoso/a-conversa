@@ -271,3 +271,9 @@ All verifications are **committed tests per ADR 0022** — no throwaway probes.
 - `apps/root/src/routes/PublicSessionsRoute.tsx` — `renderRowActions` added; renders `JoinLiveLink` routing to `/a/sessions/:id`.
 - `apps/root/src/routes/PublicSessionsRoute.test.tsx` — extended with join-live wiring assertions.
 - `packages/i18n-catalogs/src/catalogs/en-US.json`, `pt-BR.json`, `es-419.json` — added `discovery.joinLive.label` and `discovery.joinLive.ariaLabel` to all three locales.
+
+## Amendment (sl_docs, 2026-06-13)
+
+**The "exactly one primary action" / disjointness assertion has been relaxed.** D4 (and the disjoint statement at lines 224–237) recorded that join-live (lobby/live) and see-replay (started/ended) are non-null for disjoint lifecycle states, so a row's two affordances compose without conflict — one or the other. That disjointness no longer holds: [`sl_session_list_replay_always`](../session_lifecycle/sl_session_list_replay_always.md) dropped the ended-only gate on `seeReplayHref`, so "see replay" now appears on **every started row**. A **live** row therefore now shows **both** "join live" and "see replay" in the shared `renderRowActions` cell at once; the single-cell composition the task chose still holds, but a started row may now carry both links rather than exactly one.
+
+The original Decision text above is left intact as the point-in-time historical record (per [`tasks/refinements/README.md`](../README.md) lines 36–37). This addendum, registered by [`sl_docs`](../session_lifecycle/sl_docs.md), records the later relaxation; see also the companion amendment on [`sd_see_replay_link`](sd_see_replay_link.md).

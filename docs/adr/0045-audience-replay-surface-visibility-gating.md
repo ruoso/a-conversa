@@ -64,4 +64,4 @@ Per [ADR 0022](0022-no-throwaway-verifications.md), the auth posture lands behin
 
 ## Amendments
 
-(none)
+- **2026-06-13 — Replay entry points widened to the live surfaces and the started-row list link** ([`sl_docs`](../../tasks/refinements/session_lifecycle/sl_docs.md); landed by `sl_replay_link_moderator` / `sl_replay_link_participant` / `sl_replay_link_audience` and `sl_session_list_replay_always`). Replay is now reachable not only from the discovery list's ended rows but additionally from the three live surfaces (`/m`, `/p`, `/a`) and from **every started row** of the session list (live as well as ended). This is a scope clarification, not a visibility change: the entry points *exercise* the data-layer gate rather than challenge it. Because visibility is enforced at the audience route / data layer by session privacy — independent of the caller's role or entry point — these additional entry points do **not** widen who may replay a session; each one only reaches sessions its viewer could already see. The Decision and Context are unchanged.

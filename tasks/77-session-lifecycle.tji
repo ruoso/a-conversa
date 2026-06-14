@@ -110,6 +110,7 @@ task session_lifecycle "Session lifecycle controls" {
   task sl_docs "DESIGN.md + docs + ADR/refinement amendment pass" {
     effort 0.5d
     allocate team
+    complete 100
     depends !sl_e2e
     note "Fold the end/restart lifecycle and the live↔replay cross-links into DESIGN.md and docs/architecture.md; document the moderator end/restart controls in docs/moderator-ui.md. Amendment pass over what this touches: the `session-restarted` event kind (alongside the session lifecycle events / ADR 0021 envelope), the relaxed D6 'exactly one' invariant in the session_discovery refinements, and ADR 0045 replay-visibility scope now that replay is reachable from the live surfaces."
   }

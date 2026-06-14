@@ -19,6 +19,7 @@ The moderator:
 - Watches for structural diagnostics (cycles, contradictions, multi-warrants, dangling claims) and triggers their resolution.
 - **Commits** proposals once all participants are voting `agree`. Commit is the moment a proposal lands.
 - Snapshots segments at natural breaks.
+- **Ends** the session when the debate is over, and can **restart** an ended session to reopen it (see F11 / F12). End and restart are moderator-only.
 - Does not debate substance.
 
 ## Layout (sketch)
@@ -161,6 +162,26 @@ At natural breaks (commercial, end of segment, end of show).
 2. **Type a label** (e.g., "Segment 1 close").
 3. **The current event-log position is named**; replay can refer to this snapshot.
 
+### F11. End the session
+
+When the debate is over, the moderator ends the session. This is a lifecycle action, not a methodology operation — it closes the live debate and turns the session's row into an ended (replayable) one.
+
+1. **Trigger `End session`** (a control on the operate console, distinct from the capture flows).
+2. **Confirm before acting** — ending is a deliberate, visible transition, so the control asks for confirmation rather than firing on a single click.
+3. **The session moves to ended.** A `session-ended` lifecycle event lands; the live feed closes and the session is thereafter reached through its replay.
+
+End is **moderator-only**: a non-host caller is refused (`403`) and a session the caller cannot see is indistinguishable from a missing one (`404`).
+
+### F12. Restart the session
+
+An ended session can be reopened. The restart control is shown **only for an ended session** — it is absent while the session is in the lobby or live.
+
+1. **Trigger `Restart session`** (visible only once the session has ended).
+2. **Confirm before acting**, as with End.
+3. **The session returns to live.** A `session-restarted` lifecycle event lands, clearing `ended_at` back to `NULL` while leaving `started_at` untouched — the session reopens to live, it does not return to the lobby.
+
+Restart shares End's authority/visibility contract (moderator-only; `403` / `404` as above). Because lifecycle can change underneath the operator, restart **surfaces the race**: a restart against a session that is no longer ended (e.g. another tab already reopened it) is rejected with a `409`, which the UI reports rather than swallowing.
+
 ## Visual state representation
 
 Every entity (node, edge, annotation) renders in a state determined by its facets. Suggested visual conventions (subject to detailed UI design):
@@ -197,6 +218,8 @@ The capture pane carries a small **mode banner** indicating what the moderator i
 - *Snapshot label*
 
 Modes are deliberate — the moderator switches in for a specific operation and exits when done. A persistent mode banner makes it visible to both moderator and audience what kind of capture is in flight.
+
+The lifecycle controls (End / Restart, F11 / F12) are **not** capture modes — they are console-level session actions and do not appear in the capture-pane mode banner. Restart is shown only while the session is ended; End only while it is live.
 
 ## Keyboard shortcuts (sketch)
 

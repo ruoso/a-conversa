@@ -49,6 +49,8 @@ A session row carries two nullable timestamps that mark its position in the life
 
 The two markers together place a session in one of three states: lobby (`started_at IS NULL`), live (`started_at IS NOT NULL AND ended_at IS NULL`), or ended (`ended_at IS NOT NULL`).
 
+The ended state is **reversible**: a moderator may **restart** an ended session, moving it ended → live. A restart resets `ended_at` back to `NULL` and leaves `started_at` untouched, so the row returns to the live state (`started_at IS NOT NULL AND ended_at IS NULL`) — it does not return to the lobby. The transition is carried by the `session-restarted` event (see *State model: event-sourced* below) and is exposed by `POST /api/sessions/:id/restart`, which shares the end endpoint's authority/visibility contract (moderator-only — `403` for a non-host, `404` for a session the caller cannot see) and refuses a session that is not currently ended with `409`.
+
 ### Session discovery
 
 Two HTTP listing endpoints let users find sessions rather than navigating by direct URL:
@@ -69,6 +71,7 @@ Two HTTP listing endpoints let users find sessions rather than navigating by dir
 The data model treats the change history as canonical and the current graph as a projection of it. The implementation follows directly:
 
 - The **event log** is the source of truth: every per-facet status transition, every axiom mark, every decomposition / interpretive split / meta-move, every withdrawal of agreement, with proposer, per-participant agreement state, and timestamp.
+- **Session lifecycle is logged too.** `session-created`, `session-ended`, and `session-restarted` are recorded as events alongside the methodology events. `session-restarted` (the fifth lifecycle event kind, added by `sl_restart_endpoint`) carries an empty payload; its effect is to clear `ended_at` back to `NULL` and return the session to live. The projection/replay handler applies these in sequence order, so the session's current liveness is derived from the log — the latest lifecycle event by sequence being something other than `session-ended` means the session is live. (Event-envelope shape and the per-kind registry are in [ADR 0021](adr/0021-event-envelope-discriminated-union-with-zod.md).)
 - The **current graph** is a projection of the event log into an in-memory data structure for each active debate.
 - **Snapshots** (segment breaks, end-of-show artifacts) are named immutable references to a position in the event log. Replay is "play the log up to position X."
 
@@ -98,6 +101,8 @@ The audience-facing replay surface preserves the on-camera feel of the live show
 
 The unified primitive across live and replay surfaces is **"render the graph at a position in the event log."** Live = position is "head" with auto-advance as events stream in. Replay = position is anywhere, advanced manually or auto-played.
 
+**Replay is reachable from the live surfaces, not only from discovery.** Each of the three live surfaces (`/m`, `/p`, `/a`) carries a link to the session's replay, and the discovery list shows a "see replay" affordance on every *started* row — live as well as ended — so a live debate's log-so-far can be replayed mid-show. Conversely, the replay surface offers a "go live" return link back to the live audience view *while the session is still live*. That liveness is derived from the same log the replay reads — the latest lifecycle event by sequence not being `session-ended` (the projector rule above) — so a session that has ended (or has not been restarted) shows no "go live" link. None of these added entry points widens who may replay a session; visibility stays gated at the data layer per [ADR 0045](adr/0045-audience-replay-surface-visibility-gating.md).
+
 ## Frontend surfaces
 
 V1 ships four distinct surfaces, sharing a TypeScript codebase and connecting to the same backend:
@@ -123,7 +128,7 @@ Both render a shared list component ([`apps/root/src/discovery/SessionList.tsx`]
 | anonymous (public list) | (hidden — not started) | `/a/sessions/:id` | — |
 | any (ended) | — | — | `/a/replay/:id` |
 
-An ended row offers no live-join link — its only affordance is "see replay" into `/a/replay/:id`. The lobby/live split is driven by `started_at` and the ended state by `ended_at`, the same lifecycle markers the listing endpoints use.
+The table above is the **join-live** dispatch; the "see replay" affordance is computed separately by `seeReplayHref.ts` and is non-null for every *started* row — **live as well as ended** — and null only for a lobby row (no log yet). So a live row shows **both** "join live" and "see replay" in its single actions cell, an ended row shows "see replay" alone, and a lobby row shows neither. This deliberately relaxes the earlier `session_discovery` invariant that a row shows *exactly one* of the two (recorded as D6 in `sd_see_replay_link` / `sd_join_live_link`, relaxed by `sl_session_list_replay_always`). The lobby/live split is driven by `started_at` and the ended state by `ended_at`, the same lifecycle markers the listing endpoints use.
 
 ### Localization
 

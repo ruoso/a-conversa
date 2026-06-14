@@ -282,3 +282,9 @@ All verifications are **committed tests per ADR 0022** — no throwaway probes.
 - `apps/root/src/routes/MySessionsRoute.test.tsx` extended: ended row shows see-replay and role badge, no join-live.
 - `apps/root/src/routes/PublicSessionsRoute.test.tsx` extended: ended public row shows see-replay, no join-live.
 - i18n catalogs (`en-US.json`, `pt-BR.json`, `es-419.json`) — `discovery.seeReplay.label` and `discovery.seeReplay.ariaLabel` added to all three locales.
+
+## Amendment (sl_docs, 2026-06-13)
+
+**D6's "a row shows exactly one of join-live / see-replay" invariant has been relaxed.** D6 (and the line-155 statement) recorded that, because join-live (lobby/live) and see-replay (ended) were non-null for disjoint lifecycle states, a row showed **exactly one** of the two. That disjointness no longer holds: [`sl_session_list_replay_always`](../session_lifecycle/sl_session_list_replay_always.md) dropped the ended-only gate on `seeReplayHref`, so "see replay" now appears on **every started row** — live as well as ended. A **live** row therefore now shows **both** affordances at once ("join live" and "see replay"); only a lobby row (no log yet) still shows neither replay nor — for the public list — any row at all.
+
+The original D6 / disjoint Decision text above is left intact as the point-in-time record of why this task existed under the then-current ended-only gate (per [`tasks/refinements/README.md`](../README.md) lines 36–37: Decisions are the immutable historical record). This addendum, registered by [`sl_docs`](../session_lifecycle/sl_docs.md), records the later relaxation.
