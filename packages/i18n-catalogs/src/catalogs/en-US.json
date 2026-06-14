@@ -411,6 +411,10 @@
         "public": "Public — allow cross-session reference",
         "private": "Private — restrict to invited participants"
       },
+      "solo": {
+        "label": "Just me — solo prep",
+        "description": "Map one side of a topic on your own — there's no second participant, and your decisions commit as you make them."
+      },
       "helper": "{used}/{max} characters",
       "submit": "Create session",
       "errors": {

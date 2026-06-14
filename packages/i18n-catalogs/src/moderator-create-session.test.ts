@@ -25,7 +25,9 @@ import ICU from 'i18next-icu';
 import { buildInitOptions, SUPPORTED_LOCALES, type SupportedLocale } from './config.js';
 
 /**
- * The 15 dotted keys this task introduces. Mirrors the table in the
+ * The dotted keys the create-session form introduces (the original 14
+ * plus the `solo.{label,description}` pair from `sp_create_toggle`).
+ * Mirrors the table in the
  * refinement's Constraints → i18n catalog keys section. Adding a key
  * here is the structural probe that the catalog edits landed in all
  * three locales.
@@ -37,6 +39,8 @@ const CREATE_SESSION_KEYS = [
   'moderator.createSession.privacy.label',
   'moderator.createSession.privacy.public',
   'moderator.createSession.privacy.private',
+  'moderator.createSession.solo.label',
+  'moderator.createSession.solo.description',
   'moderator.createSession.submit',
   'moderator.createSession.errors.topicRequired',
   'moderator.createSession.errors.topicTooLong',
@@ -116,6 +120,18 @@ describe('moderator.createSession.* canonical en-US strings', () => {
   it('en-US topic.label = "Debate topic"', async () => {
     const t = await makeT('en-US');
     expect(t('moderator.createSession.topic.label')).toBe('Debate topic');
+  });
+
+  it('en-US solo.label = "Just me — solo prep"', async () => {
+    const t = await makeT('en-US');
+    expect(t('moderator.createSession.solo.label')).toBe('Just me — solo prep');
+  });
+
+  it('en-US solo.description pins the "no second participant / commits as you go" copy', async () => {
+    const t = await makeT('en-US');
+    expect(t('moderator.createSession.solo.description')).toBe(
+      "Map one side of a topic on your own — there's no second participant, and your decisions commit as you make them.",
+    );
   });
 
   it('en-US helper template renders "{used}/{max} characters" with substitutions', async () => {

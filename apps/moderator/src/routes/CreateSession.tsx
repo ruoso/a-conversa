@@ -2,7 +2,8 @@
 //
 // Refinement: tasks/refinements/moderator-ui/mod_create_session_form.md
 // Backend contract: POST /api/sessions (apps/server/src/sessions/routes.ts) —
-//   request `{ topic: string (1..256), privacy?: 'public' | 'private' }`;
+//   request `{ topic: string (1..256), privacy?: 'public' | 'private',
+//   solo?: boolean }`;
 //   response 201 `{ id, hostUserId, privacy, topic, createdAt, endedAt }`.
 //   Validation failures land as 400 `validation-failed`; missing auth as
 //   401 `auth-required`.
@@ -61,6 +62,13 @@ export function CreateSessionRoute(): ReactElement {
 
   const [topic, setTopic] = useState<string>('');
   const [privacy, setPrivacy] = useState<Privacy>('public');
+  // Solo prep ("just me") is an opt-in flag off the default live debate;
+  // ticking it sets `solo: true` on the create request. Defaults to off —
+  // a session is a live debate unless explicitly created solo, matching
+  // the backend's `body.solo ?? false`. The flag only drives behavior in
+  // downstream leaves (auto-commit, operator position acts); this form
+  // merely sets it (ADR 0049 — a flag, not a role, drives behavior).
+  const [solo, setSolo] = useState<boolean>(false);
   const [submitting, setSubmitting] = useState<boolean>(false);
   const [errorKey, setErrorKey] = useState<string | undefined>(undefined);
 
@@ -107,7 +115,10 @@ export function CreateSessionRoute(): ReactElement {
           'Content-Type': 'application/json',
           Accept: 'application/json',
         },
-        body: JSON.stringify({ topic: trimmedTopic, privacy }),
+        // `solo` is always sent (boolean) the same way `privacy` is, so the
+        // payload is deterministic; the backend's `?? false` default is the
+        // safety net for other callers.
+        body: JSON.stringify({ topic: trimmedTopic, privacy, solo }),
       });
       if (response.status === 201) {
         const body = (await response.json()) as { id?: unknown };
@@ -236,6 +247,32 @@ export function CreateSessionRoute(): ReactElement {
             </span>
           </label>
         </fieldset>
+        {/* Solo-prep toggle. A native checkbox (not a radio pair) because
+            solo is a single opt-in flag off the default live debate; the
+            label/description mirror the privacy controls' a11y wiring —
+            input nested in an associated <label>, description linked via
+            aria-describedby. Ticking it sets `solo: true` on submit. */}
+        <div className="flex flex-col gap-1">
+          <label className="flex items-center gap-2">
+            <input
+              type="checkbox"
+              data-testid="create-session-solo-toggle"
+              checked={solo}
+              aria-describedby="create-session-solo-description"
+              onChange={(event) => setSolo(event.target.checked)}
+            />
+            <span data-testid="create-session-solo-label" className="font-medium">
+              {t('moderator.createSession.solo.label')}
+            </span>
+          </label>
+          <p
+            id="create-session-solo-description"
+            data-testid="create-session-solo-description"
+            className="text-sm text-gray-600"
+          >
+            {t('moderator.createSession.solo.description')}
+          </p>
+        </div>
         <p
           id="create-session-helper"
           data-testid="create-session-helper"

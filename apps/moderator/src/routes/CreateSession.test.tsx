@@ -98,6 +98,14 @@ describe('CreateSession route — initial render + structure', () => {
     expect(publicRadio.checked).toBe(true);
     expect(privateRadio.checked).toBe(false);
 
+    // Solo toggle — a native checkbox, unchecked by default (live unless
+    // created solo) and label-associated.
+    const soloToggle = screen.getByTestId<HTMLInputElement>('create-session-solo-toggle');
+    expect(soloToggle.type).toBe('checkbox');
+    expect(soloToggle.checked).toBe(false);
+    expect(screen.getByTestId('create-session-solo-label').textContent).toBe('Just me — solo prep');
+    expect(soloToggle.getAttribute('aria-describedby')).toBe('create-session-solo-description');
+
     // Helper reads 0/256 on mount.
     expect(screen.getByTestId('create-session-helper').textContent).toBe('0/256 characters');
 
@@ -154,7 +162,7 @@ describe('CreateSession route — submit behaviour', () => {
     expect(submit.disabled).toBe(true);
   });
 
-  it('POSTs to /api/sessions with the trimmed topic and public privacy by default', async () => {
+  it('POSTs to /api/sessions with the trimmed topic, public privacy, and solo=false by default', async () => {
     const fetchMock = stubFetch(
       () =>
         new Response(JSON.stringify({ id: '00000000-0000-4000-8000-000000000100' }), {
@@ -179,9 +187,13 @@ describe('CreateSession route — submit behaviour', () => {
     expect(url).toBe('/api/sessions');
     expect(init.method).toBe('POST');
     expect(init.credentials).toBe('include');
+    // `solo` is always sent and defaults to false — a session is a live
+    // debate unless the user ticks the solo toggle ("live unless created
+    // solo").
     expect(JSON.parse(init.body as string)).toEqual({
       topic: 'should UBI replace welfare?',
       privacy: 'public',
+      solo: false,
     });
   });
 
@@ -247,6 +259,42 @@ describe('CreateSession route — submit behaviour', () => {
     expect(JSON.parse(init.body as string)).toEqual({
       topic: 'private topic',
       privacy: 'private',
+      solo: false,
+    });
+  });
+
+  it('captures solo=true when the user ticks the solo toggle before submit', async () => {
+    const fetchMock = stubFetch(
+      () =>
+        new Response(JSON.stringify({ id: 'session-solo-1' }), {
+          status: 201,
+          headers: { 'content-type': 'application/json' },
+        }),
+    );
+    global.fetch = fetchMock;
+
+    renderRoute();
+    fireEvent.change(screen.getByTestId('create-session-topic-input'), {
+      target: { value: 'solo topic' },
+    });
+    const soloToggle = screen.getByTestId<HTMLInputElement>('create-session-solo-toggle');
+    expect(soloToggle.checked).toBe(false);
+    fireEvent.click(soloToggle);
+    expect(soloToggle.checked).toBe(true);
+
+    await act(async () => {
+      fireEvent.submit(screen.getByTestId('create-session-form'));
+      await Promise.resolve();
+    });
+
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalled();
+    });
+    const [, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    expect(JSON.parse(init.body as string)).toEqual({
+      topic: 'solo topic',
+      privacy: 'public',
+      solo: true,
     });
   });
 });
@@ -487,6 +535,8 @@ describe('CreateSession route — i18n key resolution', () => {
       'create-session-privacy-legend',
       'create-session-privacy-public-label',
       'create-session-privacy-private-label',
+      'create-session-solo-label',
+      'create-session-solo-description',
       'create-session-helper',
       'create-session-submit',
     ];

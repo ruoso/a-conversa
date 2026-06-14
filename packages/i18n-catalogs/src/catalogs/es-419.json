@@ -411,6 +411,10 @@
         "public": "Pública — permite referencias entre sesiones",
         "private": "Privada — restringida a participantes invitados"
       },
+      "solo": {
+        "label": "Solo yo — preparación en solitario",
+        "description": "Mapea un lado de un tema por tu cuenta — no hay un segundo participante, y tus decisiones se confirman a medida que las tomas."
+      },
       "helper": "{used}/{max} caracteres",
       "submit": "Crear sesión",
       "errors": {

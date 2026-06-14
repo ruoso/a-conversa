@@ -15,7 +15,7 @@
 // `POST /api/sessions` was API-only and required `curl` to drive. The
 // happy-path scenario closes that gap.
 //
-// Two scenarios:
+// Scenarios:
 //
 //   1. happy path — alice logs in, navigates to /m/sessions/new,
 //      fills a topic + selects private, submits, waits for the URL to
@@ -24,7 +24,14 @@
 //      The deeper graph-canvas-mounted assertion moved to
 //      `invite-participants-flow.spec.ts`, which drives the chain all
 //      the way through the "Enter session" click.
-//   2. button-disabled-on-empty invariant — alice logs in, navigates
+//   2. solo toggle (sp_create_toggle) — alice ticks the "Just me — solo
+//      prep" checkbox and submits; the solo creation completes the same
+//      flow (lands on the invite view). Proves the toggle is present,
+//      operable, and doesn't break submission. The request payload is
+//      pinned by the component test; the deep solo behavior is `sp_e2e`.
+//   3. axe scan (ADR 0040) — /m/sessions/new with the solo toggle present
+//      reports zero WCAG 2.0/2.1 A/AA violations.
+//   4. button-disabled-on-empty invariant — alice logs in, navigates
 //      to /sessions/new, types whitespace only, asserts the submit
 //      button is disabled (trimmed-length-zero rule).
 //
@@ -33,11 +40,15 @@
 // check; the whole-flow chain is locale-independent and too expensive
 // to run 3x.
 
+import AxeBuilder from '@axe-core/playwright';
+
 import { expect, test } from './fixtures/no-scrollbars';
 
 import { loginAs } from './fixtures/auth';
 
 const TEST_USERNAME = 'alice';
+
+const WCAG_AA_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] as const;
 
 test.describe('Create-session flow — moderator creates a session and lands on the invite view', () => {
   test('alice logs in, navigates to /m/sessions/new, submits topic + private privacy, lands on /m/sessions/<id>/invite (the invite-participants view)', async ({
@@ -83,6 +94,52 @@ test.describe('Create-session flow — moderator creates a session and lands on 
     //    operate route); here we cap the spec at the new post-create
     //    landing surface.
     await expect(page.getByTestId('route-invite-participants')).toBeVisible();
+  });
+
+  test('solo toggle is present and operable, and a solo creation completes the same flow (lands on the invite view)', async ({
+    page,
+  }) => {
+    // sp_create_toggle — the "Just me — solo prep" toggle is rendered on
+    // the already-routed create form. This thin spec proves the control
+    // exists, is an unchecked/enabled checkbox, and that ticking it does
+    // not break submission (the request payload itself is pinned by the
+    // component test; e2e does not inspect the body). The deep solo
+    // behavior — auto-commit, operator position acts, pre-satisfied
+    // console — is exercised by `sp_e2e`, not here.
+    await loginAs(page, { username: TEST_USERNAME });
+    await page.goto('/m/sessions/new');
+    await expect(page.getByTestId('route-create-session')).toBeVisible();
+
+    const soloToggle = page.getByTestId('create-session-solo-toggle');
+    await expect(soloToggle).toBeVisible();
+    await expect(soloToggle).toBeEnabled();
+    await expect(soloToggle).not.toBeChecked();
+
+    await page.getByTestId('create-session-topic-input').fill('Solo: should cities cap rents?');
+    await soloToggle.check();
+    await expect(soloToggle).toBeChecked();
+
+    await page.getByTestId('create-session-submit').click();
+    await page.waitForURL(/\/m\/sessions\/[0-9a-f-]+\/invite$/, { timeout: 10_000 });
+    await expect(page.getByTestId('route-invite-participants')).toBeVisible();
+  });
+
+  test('axe reports no WCAG 2.0/2.1 A/AA violations on the create-session form', async ({
+    page,
+  }) => {
+    // ADR 0040 — automated axe scan of /m/sessions/new with the solo
+    // toggle present. Pays down the create-session page's previously
+    // missing axe coverage at the same time sp_create_toggle lands.
+    await loginAs(page, { username: TEST_USERNAME });
+    await page.goto('/m/sessions/new');
+    await expect(page.getByTestId('route-create-session')).toBeVisible();
+    await expect(page.getByTestId('create-session-solo-toggle')).toBeVisible();
+
+    const results = await new AxeBuilder({ page }).withTags([...WCAG_AA_TAGS]).analyze();
+    // Map to `id (nodeCount)` so a failure names the rule(s) instead of
+    // dumping the full violation objects.
+    const summary = results.violations.map((v) => `${v.id} (${v.nodes.length})`);
+    expect(summary).toEqual([]);
   });
 
   test('client-side validation: empty (whitespace-only) topic leaves the submit button disabled', async ({

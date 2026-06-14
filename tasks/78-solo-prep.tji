@@ -54,6 +54,7 @@ task solo_prep "Solo Prep" {
   task sp_create_toggle "'Just me — solo prep' toggle on the New Session form" {
     effort 0.5d
     allocate team
+    complete 100
     depends !sp_session_solo_flag
     note "Add a 'Just me — solo prep' toggle to the existing New Session form that sets the solo flag on creation; same endpoint, no new route. Localized en-US/pt-BR/es-419 (ADR 0024); axe per ADR 0040."
   }
