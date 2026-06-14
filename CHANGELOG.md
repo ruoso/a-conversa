@@ -25,6 +25,31 @@ lives in the git log and the project WBS (`tasks/`).
 
 ## Unreleased
 
+## 2026.06.14
+
+Session lifecycle — moderators can end and reopen a session, and every
+surface now cross-links between the live and replay views (milestone
+M12).
+
+- **Moderator end / restart controls**: the moderator console gains an
+  "End session" button and a "Restart session" button that reopens an
+  ended session (surfacing the 409 not-ended case) (94e8614f,
+  2e296170).
+- **Restart endpoint**: a new `POST /api/sessions/:id/restart` —
+  moderator-only, the authority/visibility mirror of end — atomically
+  clears `ended_at` and appends a stateless `session-restarted` event
+  at the next sequence, returning the session to `live`. The new event
+  kind validates, projects, and replays cleanly (31b38ef3).
+- **Live ↔ replay cross-navigation**: a "Replay" link now appears on
+  the moderator, participant, and audience live surfaces (04407367,
+  17932892, ce289e9e), the audience replay surface gains a "Go live"
+  return link (8382f1b7), and the discovery listings show "See replay"
+  on every started session row (025a2d25).
+- End-to-end coverage for the cross-surface lifecycle flows landed
+  alongside, and `test:e2e:compose` now self-heals its browser install
+  (56aad190, 4aa188e8). Lifecycle and cross-navigation behavior is
+  documented in DESIGN.md and the architecture docs (521231ab).
+
 ## 2026.06.13.1
 
 Rate-limit hardening for the session-discovery endpoints.
