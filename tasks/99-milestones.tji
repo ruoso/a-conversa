@@ -136,4 +136,10 @@ task milestones "Milestones" {
     depends !m_session_discovery, session_lifecycle
     note "Operators get run-state control and live↔replay cross-navigation: a moderator can END and RESTART a debate from the UI (the end endpoint shipped in the M3 backend but had no operator control; restart is new — a `session-restarted` event reopens an ended session by clearing ended_at); replay is reachable from all three live surfaces (moderator/participant/audience); the session list shows 'see replay' for every started session — live or ended, intentionally relaxing the session_discovery D6 'exactly one' invariant; and the replay surface offers a 'go live' return link to the audience panel while the session is still live. Registered 2026-06-13 alongside tasks/77-session-lifecycle.tji. Builds on M11 (the discovery surfaces). Numbering above M10 is the orchestrator priority signal — the first show does not gate this work."
   }
+
+  task m_solo_prep "M13: Solo Prep" {
+    milestone
+    depends !m_session_lifecycle, solo_prep
+    note "A single-participant session where one person maps their own side of a topic, alone, as preparation before a live debate. Reuses the whole session machinery (/m console, discovery, audience, replay, lifecycle) via a `solo` flag: with no debater seat the lone host/moderator is also the sole position-holder, so the agreement rule is satisfied-by-construction (auto-commit) and the operator gains the debater-only acts (axiom-mark, substance). Public prep nodes stay citable; promotion into a live debate is out of scope. Design settled in docs/solo-prep.md; gets a dedicated ADR (sp_adr) for the agreement-rule bend. Registered 2026-06-14 alongside tasks/78-solo-prep.tji. Numbering above M10 is the orchestrator priority signal — the first show does not gate this work."
+  }
 }

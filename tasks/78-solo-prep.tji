@@ -1,0 +1,84 @@
+# 78 — Solo Prep
+#
+# A single-participant debate session: one person maps their own side of a
+# topic, alone, as preparation before a live debate. Design is settled in
+# docs/solo-prep.md; this group registers the work, gating milestone
+# m_solo_prep (M13) in tasks/99-milestones.tji. Registered by the operator
+# 2026-06-14.
+#
+# Brief-only: each task carries a one-line scope. Per-task refinement
+# documents (tasks/refinements/solo_prep/) and implementation happen one at a
+# time later — these notes are not refinements.
+#
+# The shape (from docs/solo-prep.md): a `solo` flag on the session reuses the
+# whole session machinery (/m console, discovery, audience, replay, lifecycle).
+# With no debater seat, the lone host/moderator is also the sole
+# position-holder, so the agreement rule is satisfied-by-construction
+# (auto-commit) and the operator gains the debater-only acts (axiom-mark,
+# substance). Public prep nodes stay citable; promotion into a live debate is
+# out of scope.
+
+task solo_prep "Solo Prep" {
+
+  task sp_adr "ADR: solo-prep agreement-rule bend" {
+    effort 0.5d
+    allocate team
+    note "Record the two genuine semantic decisions in docs/solo-prep.md: the agreement rule is satisfied-by-construction for a party of one (auto-commit), and solo collapses the operator/debater capability split so the lone host/moderator may mark axioms and hold substance stances. Foundational — the other tasks implement it."
+  }
+
+  task sp_session_solo_flag "Solo mode flag on sessions + creation" {
+    effort 1d
+    allocate team
+    depends !sp_adr
+    note "Add a `solo` mode flag to the sessions row (boolean vs. mode-enum is an open refinement question) and thread it through session creation and the session response/projection. Backend foundation for the solo behaviors; reuses backend.session_management wholesale."
+  }
+
+  task sp_agreement_satisfied "Agreement satisfied-by-construction for solo sessions" {
+    effort 1.5d
+    allocate team
+    depends !sp_session_solo_flag
+    note "Make a solo session's facets reach `agreed` from the sole host/moderator's action alone — there are no debater votes to wait on, so the commit gate is trivially satisfied and never blocks. Server + projection; the live-debate agreement rule is unchanged for non-solo sessions."
+  }
+
+  task sp_operator_position_acts "Operator holds the position: axiom-mark + substance in solo" {
+    effort 1.5d
+    allocate team
+    depends !sp_session_solo_flag, !sp_agreement_satisfied
+    note "In a solo session let the lone host/moderator perform the acts normally reserved to a debater — axiom-marking and substance stances — since they are the sole position-holder. Engine + handlers; gated on the solo flag so the neutral-moderator rule still holds for real debates."
+  }
+
+  task sp_create_toggle "'Just me — solo prep' toggle on the New Session form" {
+    effort 0.5d
+    allocate team
+    depends !sp_session_solo_flag
+    note "Add a 'Just me — solo prep' toggle to the existing New Session form that sets the solo flag on creation; same endpoint, no new route. Localized en-US/pt-BR/es-419 (ADR 0024); axe per ADR 0040."
+  }
+
+  task sp_mod_solo_ui "Moderator console solo treatment" {
+    effort 1d
+    allocate team
+    depends !sp_agreement_satisfied, !sp_operator_position_acts, !sp_create_toggle
+    note "On the /m console for a solo session: render the per-facet vote / commit affordances as visible-but-pre-satisfied (trivially green, never blocking) and expose the position acts (axiom-mark, substance) to the operator. Same localization + axe requirements."
+  }
+
+  task sp_discovery_badge "Badge solo sessions in My Sessions" {
+    effort 0.5d
+    allocate team
+    depends !sp_session_solo_flag
+    note "Badge solo rows in the My Sessions list so a row reads as one-person worldview mapping rather than a two-sided debate. Small discovery-surface change; audience/replay 'solo' labeling for shared sessions is an open refinement question."
+  }
+
+  task sp_e2e "Playwright e2e: solo prep flow" {
+    effort 1.5d
+    allocate team
+    depends !sp_mod_solo_ui, !sp_discovery_badge
+    note "Against the compose stack: create a solo session via the toggle, build/classify/decompose a graph and mark an axiom with everything committing without a second participant; make the session public and cite a node into a new session; confirm there is no promotion-to-live path. Per-locale projects + axe per the established e2e conventions."
+  }
+
+  task sp_docs "DESIGN.md + docs + ADR/refinement amendment pass" {
+    effort 0.5d
+    allocate team
+    depends !sp_e2e
+    note "Promote docs/solo-prep.md from planning to shipped and fold solo prep into DESIGN.md, docs/architecture.md, and docs/moderator-ui.md; amend the agreement-rule text in docs/methodology.md against the party-of-one case. Close the doc's remaining open questions as decided."
+  }
+}

@@ -54,6 +54,7 @@ The engineering shape — the two listing endpoints, the `started_at` / `ended_a
 - [docs/moderator-ui.md](docs/moderator-ui.md) — the moderator surface: layout sketch, core flows (capture, decompose, run diagnostic test, capture defeater, axiom-mark, meta-move, snapshot), visual state representation, keyboard shortcuts.
 - [docs/participant-ui.md](docs/participant-ui.md) — the debater tablet: per-facet voting (the central design), withdrawal flow, axiom-mark proposal, view of structural diagnostics and change history.
 - [docs/example-walkthrough.md](docs/example-walkthrough.md) — simulated debate ("Should zoos exist?") produced by three sub-agents (Anna, Ben, Maria) with neutral prompts. Exercises the platform's procedure end-to-end.
+- [docs/solo-prep.md](docs/solo-prep.md) — Solo Prep: a single-participant session where one person maps their own side of a topic. Reuses the standard session machinery via a `solo` flag; the lone host/moderator also holds the position (marks axioms), and the agreement rule is satisfied-by-construction for a party of one. Planning phase; targeted as its own milestone + ADR.
 
 ## Languages
 
@@ -69,4 +70,4 @@ The platform's UI is localized for **English (US)**, **Brazilian Portuguese**, a
 
 Cross-cutting and product-level questions only. Doc-specific opens live in [docs/data-model.md](docs/data-model.md), [docs/methodology.md](docs/methodology.md), and [docs/architecture.md](docs/architecture.md).
 
-- **Pre-debate prep workflow** — do debaters submit positions in advance? Could become a standalone use case ("map your own worldview" without a live debate). Out of scope for v1.
+- **Pre-debate prep workflow** — the "map your own worldview" standalone use case is now designed as **Solo Prep**: a single-participant session, see [docs/solo-prep.md](docs/solo-prep.md). The design is settled (single host/moderator who also holds the position; agreement satisfied-by-construction; reuses `/m`, discovery, audience, and replay via a `solo` flag); only implementation-shape choices remain open within that doc. Promotion into a live debate stays deferred (citation of public prep nodes is allowed).
