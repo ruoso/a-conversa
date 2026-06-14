@@ -102,6 +102,7 @@ task session_lifecycle "Session lifecycle controls" {
   task sl_e2e "Playwright e2e: lifecycle flows" {
     effort 1.5d
     allocate team
+    complete 100
     depends !sl_mod_lifecycle_actions, !sl_live_replay_link, !sl_replay_navigation
     note "Against the compose stack with the seeded user pool: a moderator ends a live session (row flips to ended, see-replay present, audience join-live gone); a moderator restarts an ended session (row returns to live, both join-live and see-replay present); the replay link on each live surface (moderator/participant/audience) opens the replay; the 'go live' link returns from replay to the audience panel while live and is absent once ended. Per-locale projects + axe per the established e2e conventions."
   }

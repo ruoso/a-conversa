@@ -789,5 +789,30 @@ export default defineConfig({
         storageState: AUTH_STORAGE_STATE_PATH,
       },
     },
+    // Session-lifecycle cross-surface journeys e2e
+    // (session_lifecycle.sl_e2e, refinement
+    // `tasks/refinements/session_lifecycle/sl_e2e.md`). The terminal functional
+    // leaf of the session-lifecycle group: it drives the end/restart lifecycle
+    // and the live↔replay round trip across THREE real browser contexts
+    // (alice mod + ben/maria debaters) plus an anonymous audience context, paying
+    // down the cross-bundle assertions six predecessor specs deferred here. Single
+    // locale en-US per the established cross-surface/journey convention (Decision
+    // D2): the subject is cross-bundle navigation + lifecycle state propagation,
+    // not label text, which the predecessors already pinned ×3 at the per-locale
+    // single-surface + catalog-parity layers. Mirrors `chromium-cross-surface`:
+    // `ignoreHTTPSErrors` for the OIDC self-signed cert, and the bootstrap `alice`
+    // jar via `setup-auth` as the default storage state (the anonymous audience
+    // leg opens its own cookie-free context).
+    {
+      name: 'chromium-session-lifecycle',
+      testMatch: /session-lifecycle-journey\.spec\.ts$/,
+      dependencies: ['setup-auth'],
+      use: {
+        ...devices['Desktop Chrome'],
+        locale: 'en-US',
+        ignoreHTTPSErrors: true,
+        storageState: AUTH_STORAGE_STATE_PATH,
+      },
+    },
   ],
 });
