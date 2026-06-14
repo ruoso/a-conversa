@@ -51,6 +51,8 @@ interface MySessionResponseRow {
   readonly endedAt: string | null;
   /** The caller's resolved role for this session. */
   readonly role: MySessionRole;
+  /** Whether this is a one-person (solo-prep) session — drives the solo badge. */
+  readonly solo: boolean;
 }
 
 /** The `GET /api/sessions/mine` response envelope. */
@@ -59,12 +61,18 @@ interface MySessionsResponse {
   readonly total: number;
 }
 
+/** The `id → solo` correlation a page consumes (the solo flag is immutable per id). */
+export type MySessionSoloMap = Readonly<Record<string, boolean>>;
+
 /**
  * A page of the my-sessions list: the component's `{ rows, total }` plus the
- * per-row `id → role` correlation the page renders its badges from.
+ * per-row `id → role` and `id → solo` correlations the page renders its badges
+ * from. Both are My-Sessions-only annotations carried out-of-band rather than
+ * on the endpoint-ignorant shared `SessionListRow`.
  */
 export interface MySessionsPage extends SessionListPage {
   readonly roles: MySessionRoleMap;
+  readonly solo: MySessionSoloMap;
 }
 
 /**
@@ -112,10 +120,12 @@ export async function fetchMySessions(query: SessionListQuery): Promise<MySessio
     endedAt: session.endedAt,
   }));
   const roles: Record<string, MySessionRole> = {};
+  const solo: Record<string, boolean> = {};
   for (const session of body.sessions) {
     roles[session.id] = session.role;
+    solo[session.id] = session.solo;
   }
-  return { rows, total: body.total, roles };
+  return { rows, total: body.total, roles, solo };
 }
 
 export default fetchMySessions;

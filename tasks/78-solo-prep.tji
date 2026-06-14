@@ -69,6 +69,7 @@ task solo_prep "Solo Prep" {
   task sp_discovery_badge "Badge solo sessions in My Sessions" {
     effort 0.5d
     allocate team
+    complete 100
     depends !sp_session_solo_flag
     note "Badge solo rows in the My Sessions list so a row reads as one-person worldview mapping rather than a two-sided debate. Small discovery-surface change; audience/replay 'solo' labeling for shared sessions is an open refinement question."
   }

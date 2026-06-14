@@ -49,6 +49,10 @@
         "moderator": "Moderador",
         "debater": "Debatiente",
         "ariaLabel": "Tu rol: {role}"
+      },
+      "solo": {
+        "label": "Preparación en solitario",
+        "ariaLabel": "Esta sesión es una preparación en solitario — un mapa de visión del mundo de una sola persona"
       }
     },
     "joinLive": {

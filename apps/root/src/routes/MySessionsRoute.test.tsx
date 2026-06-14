@@ -174,6 +174,46 @@ describe('MySessionsRoute role badges and lobby rows', () => {
     expect(labels).toEqual(['Host', 'Moderator', 'Debater']);
   });
 
+  it('badges a solo row and leaves a non-solo row unbadged', async () => {
+    stubMySessions([
+      {
+        id: 'solo1',
+        hostUserId: 'u1',
+        privacy: 'private',
+        topic: 'Solo prep map',
+        createdAt: '2026-06-03T09:00:00.000Z',
+        startedAt: '2026-06-03T10:00:00.000Z',
+        endedAt: null,
+        role: 'host',
+        solo: true,
+      },
+      {
+        id: 'debate2',
+        hostUserId: 'u1',
+        privacy: 'public',
+        topic: 'Two-sided debate',
+        createdAt: '2026-06-02T09:00:00.000Z',
+        startedAt: '2026-06-02T10:00:00.000Z',
+        endedAt: null,
+        role: 'host',
+        solo: false,
+      },
+    ]);
+
+    renderRoute(AUTHENTICATED);
+
+    await waitFor(() => {
+      expect(screen.getByText('Solo prep map')).toBeTruthy();
+    });
+    expect(screen.getByText('Two-sided debate')).toBeTruthy();
+
+    // Presence-means-solo: exactly the one solo row carries the badge, and its
+    // label is the localized solo string.
+    const soloBadges = screen.getAllByTestId('solo-session-badge');
+    expect(soloBadges).toHaveLength(1);
+    expect(soloBadges[0]?.textContent).toBe('Solo prep');
+  });
+
   it('renders both a join-live and a see-replay link beside the role badge for a live row', async () => {
     // The default stub row is host + started (live) → moderator operate surface.
     renderRoute(AUTHENTICATED);

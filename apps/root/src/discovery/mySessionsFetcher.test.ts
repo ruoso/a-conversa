@@ -63,6 +63,7 @@ describe('fetchMySessions', () => {
               startedAt: null,
               endedAt: null,
               role: 'host',
+              solo: true,
             },
             {
               id: 'mod2',
@@ -73,6 +74,7 @@ describe('fetchMySessions', () => {
               startedAt: '2026-06-01T10:00:00.000Z',
               endedAt: null,
               role: 'moderator',
+              solo: false,
             },
             {
               id: 'deb3',
@@ -83,6 +85,7 @@ describe('fetchMySessions', () => {
               startedAt: '2026-05-01T10:00:00.000Z',
               endedAt: '2026-05-01T11:00:00.000Z',
               role: 'debater-B',
+              solo: false,
             },
           ],
           total: 3,
@@ -138,6 +141,16 @@ describe('fetchMySessions', () => {
       lobby1: 'host',
       mod2: 'moderator',
       deb3: 'debater-B',
+    });
+  });
+
+  it('surfaces the per-row id → solo correlation alongside the rows', async () => {
+    const page = await fetchMySessions({ limit: 20, offset: 0 });
+
+    expect(page.solo).toEqual({
+      lobby1: true,
+      mod2: false,
+      deb3: false,
     });
   });
 

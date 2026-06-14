@@ -33,6 +33,7 @@ import { useAuth } from '@a-conversa/shell';
 import { SessionList, type SessionListPage, type SessionListQuery } from '../discovery/SessionList';
 import { fetchMySessions, type MySessionRole } from '../discovery/mySessionsFetcher';
 import { SessionRoleBadge } from '../discovery/SessionRoleBadge';
+import { SoloSessionBadge } from '../discovery/SoloSessionBadge';
 import { JoinLiveLink } from '../discovery/JoinLiveLink';
 import { SeeReplayLink } from '../discovery/SeeReplayLink';
 import { rememberReturnTo } from '../surfaces/SurfaceHost';
@@ -49,14 +50,23 @@ export function MySessionsRoute(): ReactElement {
   // page records into this map (set, never clear) and the badge reads from it.
   const roleById = useRef(new Map<string, MySessionRole>());
 
+  // Parallel to `roleById`: the solo flag is also immutable per id and also a
+  // My-Sessions-only annotation absent from the shared row, so it is carried
+  // out-of-band and accumulated the same way for the solo badge to read.
+  const soloById = useRef(new Map<string, boolean>());
+
   // The `fetchPage` adapter (D3): credentialed fetch via `fetchMySessions`,
-  // records the `id → role` correlation, returns the bare `{ rows, total }` the
-  // component consumes. `useCallback` keeps its identity stable across renders,
-  // honouring the component's `fetchPage` referential-stability contract.
+  // records the `id → role` and `id → solo` correlations, returns the bare
+  // `{ rows, total }` the component consumes. `useCallback` keeps its identity
+  // stable across renders, honouring the component's `fetchPage`
+  // referential-stability contract.
   const fetchPage = useCallback(async (query: SessionListQuery): Promise<SessionListPage> => {
     const page = await fetchMySessions(query);
     for (const [id, role] of Object.entries(page.roles)) {
       roleById.current.set(id, role);
+    }
+    for (const [id, solo] of Object.entries(page.solo)) {
+      soloById.current.set(id, solo);
     }
     return { rows: page.rows, total: page.total };
   }, []);
@@ -112,6 +122,7 @@ export function MySessionsRoute(): ReactElement {
             return (
               <div className="flex items-center gap-2">
                 <SessionRoleBadge role={role} />
+                <SoloSessionBadge solo={soloById.current.get(row.id)} />
                 <JoinLiveLink row={row} role={role} />
                 <SeeReplayLink row={row} />
               </div>

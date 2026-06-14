@@ -42,10 +42,14 @@ const WCAG_AA_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] as const;
 /** Create a session via the same-origin API; returns its id (201 → { id }). */
 async function createSession(
   request: APIRequestContext,
-  opts: { topic: string; privacy: 'public' | 'private' },
+  opts: { topic: string; privacy: 'public' | 'private'; solo?: boolean },
 ): Promise<string> {
   const response = await request.post('/api/sessions', {
-    data: { topic: opts.topic, privacy: opts.privacy },
+    data: {
+      topic: opts.topic,
+      privacy: opts.privacy,
+      ...(opts.solo === undefined ? {} : { solo: opts.solo }),
+    },
   });
   expect(response.status(), 'createSession: POST /api/sessions must return 201').toBe(201);
   const body = (await response.json()) as { id: string };
@@ -132,6 +136,36 @@ test('a signed-in user sees her own sessions with host badges and a lobby row pr
   for (const text of badgeTexts) {
     expect(text).toBe('Host');
   }
+});
+
+test('a solo session carries the solo badge and an ordinary session does not', async ({ page }) => {
+  // Seed one SOLO and one ordinary session sharing a unique token so a single
+  // search narrows to exactly these two rows. The solo flag rides the already-
+  // shipped `POST /api/sessions` body (`sp_session_solo_flag`).
+  const token = randomUUID().slice(0, 8);
+  const soloTopic = `Solo my prep ${token}`;
+  const debateTopic = `Debate my prep ${token}`;
+  await createSession(page.request, { topic: soloTopic, privacy: 'private', solo: true });
+  await createSession(page.request, { topic: debateTopic, privacy: 'public' });
+
+  await page.goto('/sessions/mine');
+  await expect(page.getByTestId('route-my-sessions')).toBeVisible({ timeout: 15_000 });
+  await page.getByTestId('session-list-search').fill(token);
+
+  await expect(page.getByText(soloTopic)).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText(debateTopic)).toBeVisible();
+
+  // Presence-means-solo: the solo row carries the badge, the debate row does not.
+  const soloRow = page.getByTestId('session-list-row').filter({ hasText: soloTopic });
+  const debateRow = page.getByTestId('session-list-row').filter({ hasText: debateTopic });
+  await expect(soloRow.getByTestId('solo-session-badge')).toBeVisible();
+  await expect(soloRow.getByTestId('solo-session-badge')).toHaveText('Solo prep');
+  await expect(debateRow.getByTestId('solo-session-badge')).toHaveCount(0);
+
+  // The page stays axe-clean with the badge rendered.
+  const results = await new AxeBuilder({ page }).withTags([...WCAG_AA_TAGS]).analyze();
+  const summary = results.violations.map((v) => `${v.id} (${v.nodes.length})`);
+  expect(summary).toEqual([]);
 });
 
 test('topic search narrows the list, a no-match search shows the empty state, and pagination is present', async ({
