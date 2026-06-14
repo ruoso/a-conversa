@@ -14,13 +14,15 @@
 // Status is recomputed from `startedAt`/`endedAt` via the shared
 // `deriveLifecycleStatus` (D2) rather than threaded in, keeping the helper a
 // self-contained function over the wire shape already on the row. The
-// affordance is shown when, and only when, the row is **ended** — disjoint from
-// join-live (lobby/live), so the shared actions cell never offers two competing
-// "enter the session" links:
+// affordance is shown for every **started** row — live and ended alike — because
+// a started session has a log to replay; only **lobby** rows (no log yet) get no
+// replay link. A live row therefore shows BOTH "see replay" (the log-so-far) and
+// "join live" (the running feed): this intentionally relaxes the session_discovery
+// D6 "exactly one" invariant (sl_session_list_replay_always, D1):
 //
 //   lifecycle status | href
-//   lobby            | — (null; no log to replay)
-//   live             | — (null; join-live already lands the live feed)
+//   lobby            | — (null; no log to replay yet)
+//   live             | /a/replay/:id (scrub the log-so-far; join-live coexists)
 //   ended            | /a/replay/:id
 
 import { deriveLifecycleStatus, type SessionListRow } from './SessionList';
@@ -30,11 +32,13 @@ export type SeeReplayRow = Pick<SessionListRow, 'id' | 'startedAt' | 'endedAt'>;
 
 /**
  * Resolve the audience-replay destination for `row`, or `null` when the row is
- * not ended (lobby/live rows have no see-replay affordance — D2). Locale is
- * unprefixed (D4); the audience surface negotiates its own locale.
+ * a lobby session with no log yet (lobby rows have no see-replay affordance —
+ * D2). Every started row (live or ended) resolves an href — keying off the one
+ * no-log state rather than enumerating live/ended (D1). Locale is unprefixed;
+ * the audience surface negotiates its own locale.
  */
 export function seeReplayHref(row: SeeReplayRow): string | null {
-  if (deriveLifecycleStatus(row) !== 'ended') {
+  if (deriveLifecycleStatus(row) === 'lobby') {
     return null;
   }
 

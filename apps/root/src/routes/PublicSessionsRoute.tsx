@@ -53,8 +53,10 @@ export function PublicSessionsRoute(): ReactElement {
           fetchPage={fetchPublicSessions}
           lobbyRowsPossible={false}
           renderRowActions={(row) => (
-            // join-live (started) and see-replay (ended) cover disjoint
-            // lifecycle states, so a public row shows exactly one of them (D6).
+            // Every public row is started (lobby excluded), so see-replay always
+            // shows; join-live also shows on live rows. A live public row thus
+            // shows BOTH — the intended relaxation of the D6 "exactly one"
+            // invariant (sl_session_list_replay_always).
             <div className="flex items-center gap-2">
               <JoinLiveLink row={row} />
               <SeeReplayLink row={row} />

@@ -1,7 +1,7 @@
 // Component coverage for the see-replay link (acceptance criterion 2): the
 // resolved `<Link>` href (`/a/replay/:id`), the localized visible + accessible
-// labels, and that nothing renders for a live and a lobby row (helper yields
-// `null`).
+// labels, that it renders for a started row (live as well as ended), and that
+// nothing renders for a lobby row (helper yields `null`).
 //
 // Refinement: tasks/refinements/session_discovery/sd_see_replay_link.md
 
@@ -54,9 +54,14 @@ describe('SeeReplayLink', () => {
     expect(link.textContent).not.toContain('discovery.');
   });
 
-  it('renders nothing for a live row (helper yields null)', () => {
+  it('renders an audience-replay link for a live row (replay the log-so-far)', () => {
     renderWithProviders(<SeeReplayLink row={LIVE_ROW} />);
-    expect(screen.queryByTestId('session-see-replay-link')).toBeNull();
+
+    const link = screen.getByTestId('session-see-replay-link');
+    expect(link.tagName.toLowerCase()).toBe('a');
+    expect(link.getAttribute('href')).toBe('/a/replay/s2');
+    expect(link.textContent).toBe('See replay');
+    expect(link.getAttribute('aria-label')).toBe('See replay: Tax reform');
   });
 
   it('renders nothing for a lobby row (helper yields null)', () => {

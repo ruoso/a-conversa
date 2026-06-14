@@ -103,9 +103,11 @@ export function MySessionsRoute(): ReactElement {
           fetchPage={fetchPage}
           renderRowActions={(row) => {
             // The role badge, the join-live link, and the see-replay link share
-            // the one actions cell (D6); join-live (lobby/live) and see-replay
-            // (ended) are non-null for disjoint lifecycle states, so a row shows
-            // exactly one of them. All read the same accumulated role for this id.
+            // the one actions cell. join-live shows on lobby/live rows and
+            // see-replay on every started (live/ended) row, so a live row shows
+            // BOTH — the intended relaxation of the D6 "exactly one" invariant
+            // (sl_session_list_replay_always). Only lobby rows show no replay
+            // link. All read the same accumulated role for this id.
             const role = roleById.current.get(row.id);
             return (
               <div className="flex items-center gap-2">

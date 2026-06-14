@@ -86,6 +86,7 @@ task session_lifecycle "Session lifecycle controls" {
     task sl_session_list_replay_always "Always show 'see replay' in the session list" {
       effort 0.5d
       allocate team
+      complete 100
       depends session_discovery.sd_frontend.sd_see_replay_link
       note "Drop the ended-only gate on the discovery 'see replay' affordance (today seeReplayHref returns null unless the row's status is 'ended'): show it for every STARTED session (any row whose started_at is set) — live and ended alike. A live row therefore now shows BOTH 'join live' and 'see replay', intentionally relaxing the D6 'exactly one' invariant recorded in the sd_see_replay_link / sd_join_live_link refinements (amend those + note in sl_docs). Lobby rows (no log yet) still show no replay link; refinement settles the disabled-vs-absent treatment for them."
     }

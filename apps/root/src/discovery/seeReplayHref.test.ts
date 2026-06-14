@@ -26,8 +26,8 @@ interface Case {
 }
 
 const CASES: readonly Case[] = [
-  { row: LOBBY, expected: null, label: 'lobby (no log to replay)' },
-  { row: LIVE, expected: null, label: 'live (join-live owns the live feed)' },
+  { row: LOBBY, expected: null, label: 'lobby (no log to replay yet)' },
+  { row: LIVE, expected: '/a/replay/s1', label: 'live (replay the log-so-far)' },
   { row: ENDED, expected: '/a/replay/s1', label: 'ended' },
 ];
 

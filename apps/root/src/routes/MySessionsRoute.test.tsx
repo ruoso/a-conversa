@@ -174,7 +174,7 @@ describe('MySessionsRoute role badges and lobby rows', () => {
     expect(labels).toEqual(['Host', 'Moderator', 'Debater']);
   });
 
-  it('renders a join-live link beside the role badge with the role-correct href', async () => {
+  it('renders both a join-live and a see-replay link beside the role badge for a live row', async () => {
     // The default stub row is host + started (live) → moderator operate surface.
     renderRoute(AUTHENTICATED);
 
@@ -182,13 +182,16 @@ describe('MySessionsRoute role badges and lobby rows', () => {
       expect(screen.getByText('Climate policy')).toBeTruthy();
     });
 
-    // Both affordances share the one actions cell (D4).
+    // All three affordances share the one actions cell.
     expect(screen.getByTestId('session-role-badge').textContent).toBe('Host');
-    const link = screen.getByTestId('session-join-live-link');
-    expect(link.getAttribute('href')).toBe('/m/sessions/a1/operate');
-    expect(link.textContent).toBe('Join live');
-    // The row is live, not ended, so no see-replay link shares the cell.
-    expect(screen.queryByTestId('session-see-replay-link')).toBeNull();
+    const joinLive = screen.getByTestId('session-join-live-link');
+    expect(joinLive.getAttribute('href')).toBe('/m/sessions/a1/operate');
+    expect(joinLive.textContent).toBe('Join live');
+    // A live row now shows BOTH affordances — see-replay scrubs the log-so-far
+    // (sl_session_list_replay_always, relaxing D6).
+    const seeReplay = screen.getByTestId('session-see-replay-link');
+    expect(seeReplay.getAttribute('href')).toBe('/a/replay/a1');
+    expect(seeReplay.textContent).toBe('See replay');
   });
 
   it('renders a see-replay link beside the role badge for an ended row, with no join-live', async () => {
@@ -241,6 +244,10 @@ describe('MySessionsRoute role badges and lobby rows', () => {
     });
     // The lobby (unstarted) row renders with the lobby status.
     expect(screen.getByTestId('session-list-status').textContent).toBe('Lobby');
+    // A lobby row has no log yet, so it shows join-live but no see-replay link
+    // (sl_session_list_replay_always: lobby rows stay replay-less).
+    expect(screen.getByTestId('session-join-live-link')).toBeTruthy();
+    expect(screen.queryByTestId('session-see-replay-link')).toBeNull();
 
     fireEvent.change(screen.getByTestId('session-list-from'), {
       target: { value: '2026-06-01' },

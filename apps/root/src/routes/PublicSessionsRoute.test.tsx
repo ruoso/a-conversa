@@ -68,7 +68,7 @@ describe('PublicSessionsRoute', () => {
     expect(init?.credentials).toBeUndefined();
   });
 
-  it('renders a join-live link routing a started public row into the audience surface', async () => {
+  it('renders both a join-live and a see-replay link for a started (live) public row', async () => {
     renderWithProviders(<PublicSessionsRoute />);
 
     await waitFor(() => {
@@ -76,11 +76,14 @@ describe('PublicSessionsRoute', () => {
     });
 
     // Public rows carry no role, so the anonymous matrix cell routes to /a.
-    const link = screen.getByTestId('session-join-live-link');
-    expect(link.getAttribute('href')).toBe('/a/sessions/a1');
-    expect(link.textContent).toBe('Join live');
-    // A started (live) row is not ended, so no see-replay link shares the cell.
-    expect(screen.queryByTestId('session-see-replay-link')).toBeNull();
+    const joinLive = screen.getByTestId('session-join-live-link');
+    expect(joinLive.getAttribute('href')).toBe('/a/sessions/a1');
+    expect(joinLive.textContent).toBe('Join live');
+    // A live public row now shows BOTH affordances — see-replay scrubs the
+    // log-so-far (sl_session_list_replay_always, relaxing D6).
+    const seeReplay = screen.getByTestId('session-see-replay-link');
+    expect(seeReplay.getAttribute('href')).toBe('/a/replay/a1');
+    expect(seeReplay.textContent).toBe('See replay');
   });
 
   it('renders a see-replay link routing an ended public row into the audience replay surface', async () => {
