@@ -538,6 +538,7 @@ From [`apps/server/src/methodology/types.ts`](../apps/server/src/methodology/typ
 | `self-vote-not-allowed` | vote-specific | vote |
 | `unanimous-agree-required` | vote-specific | commit |
 | `axiom-mark-not-self` | propose-axiom-mark | propose (axiom-mark sub-kind) |
+| `moderator-cannot-hold-position` | propose-axiom-mark (solo-gated neutral-moderator rule) | propose (axiom-mark sub-kind) |
 | `inapplicable-to-facet` | methodology-flow | propose / vote |
 | `illegal-state-transition` | methodology-flow | commit / mark-meta-disagreement (structural sub-kinds) |
 | `methodology-not-exhausted` | methodology-flow | commit / mark-meta-disagreement |

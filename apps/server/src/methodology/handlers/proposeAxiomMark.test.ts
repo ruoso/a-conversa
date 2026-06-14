@@ -14,7 +14,12 @@
 //      `'illegal-state-transition'`.
 //   3. Participant-equals-requester — cross-participant marking
 //      rejected with `'axiom-mark-not-self'`.
-//   4. No duplicate axiom-mark — second mark on the same
+//   4. Neutral-moderator rule, solo-gated (ADR 0049 decision (2),
+//      `sp_operator_position_acts`) — a moderator-role requester may
+//      declare a personal axiom-mark ONLY in a solo session; outside
+//      solo it is rejected with `'moderator-cannot-hold-position'`.
+//      Debaters are never affected by this rule.
+//   5. No duplicate axiom-mark — second mark on the same
 //      (node, participant) rejected with `'illegal-state-transition'`.
 //   5. Accept path — emits one `proposal` event with payload mirroring
 //      the action.
@@ -131,6 +136,43 @@ function seedSession(): ReturnType<typeof createEmptyProjection> {
       node_id: NODE_ID,
       wording: 'A statement that someone might hold as bedrock.',
       created_by: DEBATER_A_ID,
+      created_at: T2,
+    }),
+  );
+  return projection;
+}
+
+// Seed a solo session: a lone user seated as `moderator`, no debaters,
+// and one visible node the moderator captured. `solo: true` on the
+// `session-created` payload threads onto `projection.solo`. This is the
+// fixture for the operator-holds-the-position cases (ADR 0049).
+function seedSoloSession(): ReturnType<typeof createEmptyProjection> {
+  const projection = createEmptyProjection(SESSION_ID);
+  applyEvent(
+    projection,
+    makeEvent(1, 'session-created', HOST_ID, T0, {
+      host_user_id: HOST_ID,
+      privacy: 'public',
+      solo: true,
+      topic: 't',
+      created_at: T0,
+    }),
+  );
+  applyEvent(
+    projection,
+    makeEvent(2, 'participant-joined', MODERATOR_ID, T1, {
+      user_id: MODERATOR_ID,
+      role: 'moderator',
+      screen_name: 'M',
+      joined_at: T1,
+    }),
+  );
+  applyEvent(
+    projection,
+    makeEvent(3, 'node-created', MODERATOR_ID, T2, {
+      node_id: NODE_ID,
+      wording: 'A statement the lone operator might hold as bedrock.',
+      created_by: MODERATOR_ID,
       created_at: T2,
     }),
   );
@@ -266,7 +308,56 @@ describe('propose axiom-mark — rule 3: participant-equals-requester', () => {
 });
 
 // ---------------------------------------------------------------
-// Rule 4 — no duplicate axiom-mark.
+// Rule 4 — neutral-moderator rule, solo-gated (ADR 0049 decision (2)).
+//
+// A moderator-role requester proposing a personal axiom-mark
+// (`participant === requester`) is declaring a position. The neutral
+// moderator holds no positions in a real debate, so this is permitted
+// ONLY when `projection.solo`. Debaters are never affected — the rule
+// fires only for moderators.
+// ---------------------------------------------------------------
+
+describe('propose axiom-mark — rule 4: neutral-moderator rule, solo-gated', () => {
+  it('rejects a moderator self-axiom-mark in a non-solo session', () => {
+    const p = seedSession(); // solo: false, moderator + two debaters
+    const action = makeAxiomMarkAction(p, { requester: MODERATOR_ID });
+    const r = validateAction(p, action);
+    expect(r.ok).toBe(false);
+    if (!r.ok) {
+      expect(r.reason).toBe('moderator-cannot-hold-position');
+      expect(r.detail).toContain(MODERATOR_ID);
+    }
+  });
+
+  it('accepts a moderator self-axiom-mark in a solo session', () => {
+    const p = seedSoloSession(); // solo: true, lone moderator
+    const action = makeAxiomMarkAction(p, { requester: MODERATOR_ID });
+    const r = validateAction(p, action);
+    expect(r.ok).toBe(true);
+    if (r.ok) {
+      expect(r.events).toHaveLength(1);
+      const ev = r.events[0]!;
+      if (ev.kind === 'proposal') {
+        const inner = ev.payload.proposal;
+        if (inner.kind === 'axiom-mark') {
+          expect(inner.participant).toBe(MODERATOR_ID);
+        }
+      }
+    }
+  });
+
+  it('accepts a debater self-axiom-mark regardless of solo (rule fires only for moderators)', () => {
+    // Non-solo debater — the canonical accept case, pinned here to
+    // assert the new moderator-only rule does not fire for debaters.
+    const p = seedSession();
+    const action = makeAxiomMarkAction(p, { requester: DEBATER_A_ID });
+    const r = validateAction(p, action);
+    expect(r.ok).toBe(true);
+  });
+});
+
+// ---------------------------------------------------------------
+// Rule 5 — no duplicate axiom-mark.
 //
 // Lands a prior axiom-mark commit for (NODE_ID, DEBATER_A_ID) directly
 // through `applyEvent`. The projection's `applyCommittedProposal`
@@ -280,7 +371,7 @@ describe('propose axiom-mark — rule 3: participant-equals-requester', () => {
 // (same pattern proposeDecompose.test.ts uses for rule 2).
 // ---------------------------------------------------------------
 
-describe('propose axiom-mark — rule 4: no duplicate axiom-mark', () => {
+describe('propose axiom-mark — rule 5: no duplicate axiom-mark', () => {
   it('rejects when the participant already has a committed axiom-mark on this node', () => {
     const p = seedSession();
     applyEvent(p, {

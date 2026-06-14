@@ -256,6 +256,22 @@ export type RejectionReason =
   // means "you can only act on something that is yours." See
   // `axiom_mark_logic.md` "Decisions" for the alternatives considered.
   | 'axiom-mark-not-self'
+  // Solo-operator position acts — owned by
+  // `solo_prep.sp_operator_position_acts` (ADR 0049 decision (2)). The
+  // neutral-moderator rule, enforced and solo-gated: a moderator-role
+  // requester may declare a personal axiom-mark (a position) ONLY in a
+  // solo session. Outside solo, the moderator is neutral and holds no
+  // positions, so the propose-axiom-mark validator rejects with this
+  // reason. Distinct from `'not-a-moderator'` / `'moderator-only'`
+  // (which mean "this act REQUIRES the moderator") and from
+  // `'axiom-mark-not-self'` (the participant↔requester identity rule,
+  // not a role rule) — this reads honestly at the wire as "you are the
+  // (neutral) moderator and may not hold a position here." Substance
+  // proposals are NOT gated (moderators legitimately propose substance
+  // candidates in real debates); only axiom-mark carries this rule. See
+  // `tasks/refinements/solo_prep/sp_operator_position_acts.md` Decision
+  // D2 for the new-reason-vs-reuse rationale.
+  | 'moderator-cannot-hold-position'
   // Methodology-flow — owned by sibling tasks.
   | 'inapplicable-to-facet'
   | 'illegal-state-transition'

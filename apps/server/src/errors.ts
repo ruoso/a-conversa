@@ -197,6 +197,7 @@ function statusCodeForRejection(reason: RejectionReason): number {
     case 'not-a-participant':
     case 'self-vote-not-allowed':
     case 'axiom-mark-not-self':
+    case 'moderator-cannot-hold-position':
     case 'cannot-remove-moderator':
     case 'entity-not-referenceable':
       return 403;

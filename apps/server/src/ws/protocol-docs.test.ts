@@ -137,6 +137,8 @@ const REJECTION_REASON_MAP = {
   'unanimous-agree-required': true,
   // Propose-axiom-mark specific.
   'axiom-mark-not-self': true,
+  // Solo-operator position acts (added by sp_operator_position_acts).
+  'moderator-cannot-hold-position': true,
   // Methodology-flow.
   'inapplicable-to-facet': true,
   'illegal-state-transition': true,

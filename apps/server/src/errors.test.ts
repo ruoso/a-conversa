@@ -135,6 +135,9 @@ describe('rejectedToApiError', () => {
     { reason: 'facet-sequence-out-of-order', status: 422 },
     // moderator-only — owned by ws_label_snapshot_message; mapped to 403.
     { reason: 'moderator-only', status: 403 },
+    // moderator-cannot-hold-position — owned by
+    // solo_prep.sp_operator_position_acts; mapped to 403.
+    { reason: 'moderator-cannot-hold-position', status: 403 },
   ];
 
   // Sanity: the mapping covers every member of the union. We use a
@@ -164,6 +167,7 @@ describe('rejectedToApiError', () => {
       'self-vote-not-allowed': true,
       'unanimous-agree-required': true,
       'axiom-mark-not-self': true,
+      'moderator-cannot-hold-position': true,
       'inapplicable-to-facet': true,
       'illegal-state-transition': true,
       'methodology-not-exhausted': true,

@@ -264,6 +264,7 @@ import {
   nodeIsPartyToAgreedContradicts,
   nodeIsVisible,
   requireParticipant,
+  requesterIsModerator,
   type ConflictingParentKind,
 } from '../primitives.js';
 import type {
@@ -553,7 +554,25 @@ function validateAxiomMarkProposal(
     };
   }
 
-  // Rule 4 — no duplicate axiom-mark for this (node, participant).
+  // Rule 4 — the neutral-moderator rule, solo-gated (ADR 0049 decision
+  // (2), `sp_operator_position_acts`). An axiom-mark with
+  // `participant === requester` (enforced by rule 3) is a personal
+  // bedrock declaration — a position. The neutral moderator holds no
+  // positions in a real debate, so a moderator-role requester may
+  // declare one ONLY in a solo session, where they are the sole
+  // position-holder and the operator/debater split collapses. The gate
+  // reads `projection.solo` (the flag), never an inferred singleton
+  // participant-shape, matching the commit / facet-status solo branches.
+  // Debaters are never affected — the rule fires only for moderators.
+  if (requesterIsModerator(projection, action.requester) && !projection.solo) {
+    return {
+      ok: false,
+      reason: 'moderator-cannot-hold-position',
+      detail: `propose axiom-mark: requester ${action.requester} is the moderator and may not declare a personal axiom-mark (a position) outside a solo session; the neutral moderator holds no positions in a real debate`,
+    };
+  }
+
+  // Rule 5 — no duplicate axiom-mark for this (node, participant).
   if (hasAxiomMark(projection, nodeId, participantId)) {
     return {
       ok: false,

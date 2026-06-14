@@ -46,6 +46,7 @@ task solo_prep "Solo Prep" {
   task sp_operator_position_acts "Operator holds the position: axiom-mark + substance in solo" {
     effort 1.5d
     allocate team
+    complete 100
     depends !sp_session_solo_flag, !sp_agreement_satisfied
     note "In a solo session let the lone host/moderator perform the acts normally reserved to a debater — axiom-marking and substance stances — since they are the sole position-holder. Engine + handlers; gated on the solo flag so the neutral-moderator rule still holds for real debates."
   }
