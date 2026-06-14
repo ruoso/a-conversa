@@ -104,6 +104,7 @@ function sessionCreated(sequence = 1): Event {
     payload: {
       host_user_id: HOST_USER,
       privacy: 'public',
+      solo: false,
       topic: 'fixture session',
       created_at: '2026-05-11T12:00:00.000Z',
     },

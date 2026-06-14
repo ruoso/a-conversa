@@ -333,7 +333,10 @@ describe('affectedEntities — non-graph kinds flash nothing', () => {
 
   it('session/participant/mode/snapshot kinds → empty', () => {
     const cases: ReadonlyArray<readonly [EventKind, unknown]> = [
-      ['session-created', { host_user_id: ACTOR, privacy: 'public', topic: 't', created_at: TS }],
+      [
+        'session-created',
+        { host_user_id: ACTOR, privacy: 'public', solo: false, topic: 't', created_at: TS },
+      ],
       ['session-ended', { ended_at: TS }],
       [
         'participant-joined',
@@ -361,7 +364,10 @@ describe('affectedEntities — non-graph kinds flash nothing', () => {
 describe('affectedEntities — totality over EventKind', () => {
   it('accepts a representative event of every kind without throwing', () => {
     const samples: ReadonlyArray<readonly [EventKind, unknown]> = [
-      ['session-created', { host_user_id: ACTOR, privacy: 'public', topic: 't', created_at: TS }],
+      [
+        'session-created',
+        { host_user_id: ACTOR, privacy: 'public', solo: false, topic: 't', created_at: TS },
+      ],
       ['session-ended', { ended_at: TS }],
       [
         'participant-joined',

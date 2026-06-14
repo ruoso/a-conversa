@@ -132,6 +132,7 @@ async function insertProjectableLog(db: PGlite, sessionId: string, hostId: strin
   await ev(1, 'session-created', {
     host_user_id: hostId,
     privacy: 'public',
+    solo: false,
     topic: 'public debate',
     created_at: '2026-05-10T12:00:00Z',
   });
@@ -1185,6 +1186,7 @@ async function insertDanglingClaimLog(
   await ev(1, 'session-created', {
     host_user_id: hostId,
     privacy: 'public',
+    solo: false,
     topic: 'public debate',
     created_at: '2026-05-10T12:00:00Z',
   });

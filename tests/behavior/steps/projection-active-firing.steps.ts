@@ -73,6 +73,7 @@ Given(
       payload: {
         host_user_id: HOST_ID,
         privacy: 'public',
+        solo: false,
         topic: 'Projection active-firing behavior tests',
         created_at: tsAt(0),
       },

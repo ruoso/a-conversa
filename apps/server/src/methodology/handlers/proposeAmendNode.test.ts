@@ -105,6 +105,7 @@ function seedSessionWithAgreedContradicts(): ReturnType<typeof createEmptyProjec
     makeEvent(1, 'session-created', HOST_ID, T0, {
       host_user_id: HOST_ID,
       privacy: 'public',
+      solo: false,
       topic: 't',
       created_at: T0,
     }),
@@ -200,6 +201,7 @@ function seedSessionWithoutContradiction(): ReturnType<typeof createEmptyProject
     makeEvent(1, 'session-created', HOST_ID, T0, {
       host_user_id: HOST_ID,
       privacy: 'public',
+      solo: false,
       topic: 't',
       created_at: T0,
     }),

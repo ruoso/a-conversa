@@ -183,6 +183,7 @@ function makeCatchUpPool(): { pool: DbPool; store: Store } {
         payload: {
           host_user_id: FIXTURE_USER_ID,
           privacy: 'public',
+          solo: false,
           topic: 'WS catch-up test',
           created_at: t(0).toISOString(),
         },

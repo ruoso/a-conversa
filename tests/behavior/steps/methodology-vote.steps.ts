@@ -82,6 +82,7 @@ async function seedBaseSession(world: AConversaWorld): Promise<void> {
     payload: {
       host_user_id: VL_HOST_ID,
       privacy: 'public',
+      solo: false,
       topic: 'Vote-logic behavior tests',
       created_at: tsAt(0),
     },

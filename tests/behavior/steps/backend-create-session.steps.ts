@@ -135,6 +135,50 @@ When(
   },
 );
 
+When(
+  'I POST \\/sessions with topic {string} and solo {word}',
+  async function (this: AConversaWorld, topic: string, soloWord: string) {
+    const s = scratch(this);
+    const app = s.sessionsApp;
+    assert.ok(app, 'sessions app not initialized — Background step missing');
+    const cookieValue = s.sessionCookieValue;
+    assert.ok(cookieValue, 'no session cookie captured — preceding Given missing');
+    const response = await app.inject({
+      method: 'POST',
+      url: '/api/sessions',
+      headers: { cookie: `${SESSION_COOKIE_NAME}=${cookieValue}` },
+      payload: { topic, solo: soloWord === 'true' },
+    });
+    s.lastResponse = {
+      statusCode: response.statusCode,
+      body: response.body,
+      headers: response.headers,
+    };
+  },
+);
+
+When(
+  'I POST \\/sessions with topic {string} and no solo field',
+  async function (this: AConversaWorld, topic: string) {
+    const s = scratch(this);
+    const app = s.sessionsApp;
+    assert.ok(app, 'sessions app not initialized — Background step missing');
+    const cookieValue = s.sessionCookieValue;
+    assert.ok(cookieValue, 'no session cookie captured — preceding Given missing');
+    const response = await app.inject({
+      method: 'POST',
+      url: '/api/sessions',
+      headers: { cookie: `${SESSION_COOKIE_NAME}=${cookieValue}` },
+      payload: { topic },
+    });
+    s.lastResponse = {
+      statusCode: response.statusCode,
+      body: response.body,
+      headers: response.headers,
+    };
+  },
+);
+
 // Note: `Then('the response status is {int}', ...)` is owned by
 // tests/behavior/steps/http-server.steps.ts. Reused unchanged.
 
@@ -159,6 +203,13 @@ Then("the response body's privacy is {string}", function (this: AConversaWorld, 
   assert.ok(res, 'no response captured');
   const body = JSON.parse(res.body) as { privacy?: string };
   assert.equal(body.privacy, expected);
+});
+
+Then("the response body's solo is {word}", function (this: AConversaWorld, expected: string) {
+  const res = scratch(this).lastResponse;
+  assert.ok(res, 'no response captured');
+  const body = JSON.parse(res.body) as { solo?: boolean };
+  assert.equal(body.solo, expected === 'true');
 });
 
 Then("the response body's topic is {string}", function (this: AConversaWorld, expected: string) {
@@ -273,6 +324,28 @@ Then(
     assert.equal(res.rows[0]?.privacy, expected);
   },
 );
+
+Then(
+  "the session-created event's payload solo is {word}",
+  async function (this: AConversaWorld, expected: string) {
+    const res = (await this.db.query(
+      `SELECT payload FROM session_events
+       WHERE kind = $1 AND sequence = $2
+       LIMIT 1`,
+      ['session-created', 1],
+    )) as QueryResult<{ payload: Record<string, unknown> }>;
+    const payload = res.rows[0]?.payload;
+    assert.ok(payload, 'no session-created event row found');
+    assert.equal(payload['solo'], expected === 'true');
+  },
+);
+
+Then("the sessions row's solo is {word}", async function (this: AConversaWorld, expected: string) {
+  const res = (await this.db.query(
+    'SELECT solo FROM sessions ORDER BY created_at DESC LIMIT 1',
+  )) as QueryResult<{ solo: boolean }>;
+  assert.equal(res.rows[0]?.solo, expected === 'true');
+});
 
 After(async function (this: AConversaWorld) {
   const s = scratch(this);

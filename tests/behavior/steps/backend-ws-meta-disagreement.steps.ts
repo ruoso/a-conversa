@@ -197,6 +197,7 @@ Given(
         JSON.stringify({
           host_user_id: hostId,
           privacy: 'public',
+          solo: false,
           topic: `Mark test (${hostScreenName})`,
           created_at: t(0),
         }),
@@ -355,6 +356,7 @@ Given(
         JSON.stringify({
           host_user_id: otherHostId,
           privacy: 'public',
+          solo: false,
           topic: `Non-moderator mark test`,
           created_at: t(0),
         }),
@@ -498,6 +500,7 @@ Given(
         JSON.stringify({
           host_user_id: hostId,
           privacy: 'public',
+          solo: false,
           topic: `Committed-proposal mark test`,
           created_at: t(0),
         }),

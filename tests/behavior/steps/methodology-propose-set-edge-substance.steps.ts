@@ -95,6 +95,7 @@ Given(
       payload: {
         host_user_id: SES_HOST_ID,
         privacy: 'public',
+        solo: false,
         topic: 'Propose set-edge-substance annotation-endpoint tests',
         created_at: tsAt(0),
       },

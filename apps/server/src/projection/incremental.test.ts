@@ -89,6 +89,7 @@ describe('applyEventIncremental — sequence advancement', () => {
       makeEvent(1, 'session-created', HOST_ID, T0, {
         host_user_id: HOST_ID,
         privacy: 'public',
+        solo: false,
         topic: 't',
         created_at: T0,
       }),
@@ -104,6 +105,7 @@ describe('applyEventIncremental — sequence advancement', () => {
       makeEvent(1, 'session-created', HOST_ID, T0, {
         host_user_id: HOST_ID,
         privacy: 'public',
+        solo: false,
         topic: 't',
         created_at: T0,
       }),
@@ -136,6 +138,7 @@ describe('applyEventIncremental — out-of-order / gap / duplicate rejection', (
       makeEvent(1, 'session-created', HOST_ID, T0, {
         host_user_id: HOST_ID,
         privacy: 'public',
+        solo: false,
         topic: 't',
         created_at: T0,
       }),
@@ -195,6 +198,7 @@ describe('applyEventIncremental — out-of-order / gap / duplicate rejection', (
         makeEvent(1, 'session-created', HOST_ID, T0, {
           host_user_id: HOST_ID,
           privacy: 'public',
+          solo: false,
           topic: 't',
           created_at: T0,
         }),
@@ -688,6 +692,7 @@ function buildLog(): Event[] {
     makeEvent(1, 'session-created', HOST_ID, T0, {
       host_user_id: HOST_ID,
       privacy: 'public',
+      solo: false,
       topic: 't',
       created_at: T0,
     }),

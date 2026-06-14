@@ -157,6 +157,7 @@ Given(
         JSON.stringify({
           host_user_id: hostId,
           privacy: 'public',
+          solo: false,
           topic: `Withdraw test (${hostScreenName})`,
           created_at: t(0),
         }),
@@ -271,6 +272,7 @@ Given(
         JSON.stringify({
           host_user_id: hostId,
           privacy: 'public',
+          solo: false,
           topic: `Axiom-mark withdraw test (${hostScreenName})`,
           created_at: t(0),
         }),
@@ -395,6 +397,7 @@ Given(
         JSON.stringify({
           host_user_id: otherHostId,
           privacy: 'public',
+          solo: false,
           topic: `Non-proposer withdraw test`,
           created_at: t(0),
         }),
@@ -543,6 +546,7 @@ Given(
         JSON.stringify({
           host_user_id: hostId,
           privacy: 'public',
+          solo: false,
           topic: `Committed-proposal withdraw test (${hostScreenName})`,
           created_at: t(0),
         }),

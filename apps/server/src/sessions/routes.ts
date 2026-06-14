@@ -293,6 +293,7 @@ interface SessionsInsertRow extends Record<string, unknown> {
   readonly id: string;
   readonly host_user_id: string;
   readonly privacy: string;
+  readonly solo: boolean;
   readonly topic: string;
   readonly created_at: Date | string;
   readonly ended_at: Date | string | null;
@@ -316,7 +317,7 @@ export const SESSION_RESPONSE_SCHEMA_ID = 'SessionResponse';
 export const sessionResponseSchema = {
   $id: SESSION_RESPONSE_SCHEMA_ID,
   type: 'object',
-  required: ['id', 'hostUserId', 'privacy', 'topic', 'createdAt', 'endedAt'],
+  required: ['id', 'hostUserId', 'privacy', 'solo', 'topic', 'createdAt', 'endedAt'],
   additionalProperties: false,
   properties: {
     id: {
@@ -335,6 +336,13 @@ export const sessionResponseSchema = {
       description:
         "Session privacy. `'public'` (the default) allows cross-session reference; " +
         "`'private'` gates audience-page authentication and cross-session reference.",
+    },
+    solo: {
+      type: 'boolean',
+      description:
+        'Solo-mode flag (ADR 0049). `true` iff the session was created as a solo prep ' +
+        'session; `false` (the default) for a live debate. Set once at creation and ' +
+        'immutable thereafter — there is no toggle. Solo-specific behaviors key off this.',
     },
     topic: {
       type: 'string',
@@ -463,7 +471,17 @@ export const MY_SESSION_RESPONSE_SCHEMA_ID = 'MySessionResponse';
 export const mySessionResponseSchema = {
   $id: MY_SESSION_RESPONSE_SCHEMA_ID,
   type: 'object',
-  required: ['id', 'hostUserId', 'privacy', 'topic', 'createdAt', 'startedAt', 'endedAt', 'role'],
+  required: [
+    'id',
+    'hostUserId',
+    'privacy',
+    'solo',
+    'topic',
+    'createdAt',
+    'startedAt',
+    'endedAt',
+    'role',
+  ],
   additionalProperties: false,
   properties: {
     id: {
@@ -483,6 +501,13 @@ export const mySessionResponseSchema = {
         "Session privacy. `'public'` allows cross-session reference; `'private'` gates " +
         'audience-page authentication and cross-session reference. The caller sees their ' +
         'own sessions regardless of privacy — this endpoint applies no visibility gate.',
+    },
+    solo: {
+      type: 'boolean',
+      description:
+        'Solo-mode flag (ADR 0049). `true` iff the session was created as a solo prep ' +
+        'session; `false` (the default) for a live debate. Feeds the My Sessions ' +
+        'discovery badge (sp_discovery_badge).',
     },
     topic: {
       type: 'string',
@@ -957,6 +982,13 @@ const createSessionBodySchema = {
       description:
         "Optional session privacy. Defaults to `'public'` when omitted. " +
         "`'private'` gates cross-session reference and audience-page auth.",
+    },
+    solo: {
+      type: 'boolean',
+      description:
+        'Optional solo-mode flag (ADR 0049). Defaults to `false` (a live debate) when ' +
+        'omitted. `true` creates the session as a solo prep session. Immutable after ' +
+        'creation — there is no toggle endpoint.',
     },
   },
 } as const;
@@ -1488,6 +1520,7 @@ export function sessionRowToResponse(row: SessionsInsertRow): {
   id: string;
   hostUserId: string;
   privacy: string;
+  solo: boolean;
   topic: string;
   createdAt: string;
   endedAt: string | null;
@@ -1496,6 +1529,7 @@ export function sessionRowToResponse(row: SessionsInsertRow): {
     id: row.id,
     hostUserId: row.host_user_id,
     privacy: row.privacy,
+    solo: row.solo,
     topic: row.topic,
     createdAt: toIsoString(row.created_at),
     endedAt: row.ended_at === null ? null : toIsoString(row.ended_at),
@@ -1515,6 +1549,7 @@ interface MySessionRow extends Record<string, unknown> {
   readonly id: string;
   readonly host_user_id: string;
   readonly privacy: string;
+  readonly solo: boolean;
   readonly topic: string;
   readonly created_at: Date | string;
   readonly started_at: Date | string | null;
@@ -1532,6 +1567,7 @@ export function mySessionRowToResponse(row: MySessionRow): {
   id: string;
   hostUserId: string;
   privacy: string;
+  solo: boolean;
   topic: string;
   createdAt: string;
   startedAt: string | null;
@@ -1542,6 +1578,7 @@ export function mySessionRowToResponse(row: MySessionRow): {
     id: row.id,
     hostUserId: row.host_user_id,
     privacy: row.privacy,
+    solo: row.solo,
     topic: row.topic,
     createdAt: toIsoString(row.created_at),
     startedAt: row.started_at === null ? null : toIsoString(row.started_at),
@@ -1803,9 +1840,17 @@ const sessionsRoutesPluginAsync: FastifyPluginAsync<SessionsRoutesOptions> = asy
       const hostUserId = auth.id;
       const hostScreenName = auth.screenName;
 
-      const body = request.body as { topic: string; privacy?: 'public' | 'private' };
+      const body = request.body as {
+        topic: string;
+        privacy?: 'public' | 'private';
+        solo?: boolean;
+      };
       const topic = body.topic;
       const privacy: 'public' | 'private' = body.privacy ?? 'public';
+      // Solo defaults to false: a session is a live debate unless
+      // explicitly created as a solo prep session (ADR 0049). Mirrors
+      // the privacy default exactly.
+      const solo = body.solo ?? false;
 
       // Events appended inside the transaction. Emitted to the WS
       // broadcast bus AFTER the transaction commits (the post-commit-
@@ -1819,10 +1864,10 @@ const sessionsRoutesPluginAsync: FastifyPluginAsync<SessionsRoutesOptions> = asy
         //    full row so we can build the event payload from a single
         //    source of truth.
         const insertResult = await client.query<SessionsInsertRow>(
-          `INSERT INTO sessions (host_user_id, privacy, topic)
-           VALUES ($1, $2, $3)
-           RETURNING id, host_user_id, privacy, topic, created_at, ended_at`,
-          [hostUserId, privacy, topic],
+          `INSERT INTO sessions (host_user_id, privacy, solo, topic)
+           VALUES ($1, $2, $3, $4)
+           RETURNING id, host_user_id, privacy, solo, topic, created_at, ended_at`,
+          [hostUserId, privacy, solo, topic],
         );
         const row = insertResult.rows[0];
         if (row === undefined) {
@@ -1857,6 +1902,7 @@ const sessionsRoutesPluginAsync: FastifyPluginAsync<SessionsRoutesOptions> = asy
           payload: {
             host_user_id: hostUserId,
             privacy: row.privacy as 'public' | 'private',
+            solo: row.solo,
             topic: row.topic,
             created_at: createdAtIso,
           },
@@ -2131,7 +2177,7 @@ const sessionsRoutesPluginAsync: FastifyPluginAsync<SessionsRoutesOptions> = asy
       // the two SELECTs would at worst inflate `total` by 1 — a
       // benign off-by-one for paging UI, not a correctness bug.
       const pageResult = await pool.query<SessionsInsertRow>(
-        `SELECT id, host_user_id, privacy, topic, created_at, ended_at
+        `SELECT id, host_user_id, privacy, solo, topic, created_at, ended_at
          FROM sessions
          WHERE ${where}
          ORDER BY created_at DESC
@@ -2309,7 +2355,7 @@ const sessionsRoutesPluginAsync: FastifyPluginAsync<SessionsRoutesOptions> = asy
       // `started_at DESC NULLS FIRST` clause floats lobby rows to the
       // top; `created_at DESC` is the deterministic tiebreak (D8).
       const pageResult = await pool.query<MySessionRow>(
-        `SELECT s.id, s.host_user_id, s.privacy, s.topic, s.created_at, s.started_at, s.ended_at,
+        `SELECT s.id, s.host_user_id, s.privacy, s.solo, s.topic, s.created_at, s.started_at, s.ended_at,
                 CASE
                   WHEN s.host_user_id = $1 THEN 'host'
                   ELSE (
@@ -2558,7 +2604,7 @@ const sessionsRoutesPluginAsync: FastifyPluginAsync<SessionsRoutesOptions> = asy
       // in this endpoint's refinement).
       const pool = ensurePool();
       const result = await pool.query<SessionsInsertRow>(
-        `SELECT id, host_user_id, privacy, topic, created_at, ended_at
+        `SELECT id, host_user_id, privacy, solo, topic, created_at, ended_at
          FROM sessions
          WHERE id = $1
            AND ${visibilityWhereFragment(2)}`,
@@ -2693,7 +2739,7 @@ const sessionsRoutesPluginAsync: FastifyPluginAsync<SessionsRoutesOptions> = asy
           `UPDATE sessions
            SET ended_at = NOW()
            WHERE id = $1
-           RETURNING id, host_user_id, privacy, topic, created_at, ended_at`,
+           RETURNING id, host_user_id, privacy, solo, topic, created_at, ended_at`,
           [sessionId],
         );
         const updated = updateResult.rows[0];
@@ -2895,7 +2941,7 @@ const sessionsRoutesPluginAsync: FastifyPluginAsync<SessionsRoutesOptions> = asy
           `UPDATE sessions
            SET ended_at = NULL
            WHERE id = $1
-           RETURNING id, host_user_id, privacy, topic, created_at, ended_at`,
+           RETURNING id, host_user_id, privacy, solo, topic, created_at, ended_at`,
           [sessionId],
         );
         const updated = updateResult.rows[0];
@@ -3032,11 +3078,12 @@ const sessionsRoutesPluginAsync: FastifyPluginAsync<SessionsRoutesOptions> = asy
           id: string;
           host_user_id: string;
           privacy: string;
+          solo: boolean;
           topic: string;
           created_at: Date | string;
           ended_at: Date | string | null;
         }>(
-          `SELECT id, host_user_id, privacy, topic, created_at, ended_at
+          `SELECT id, host_user_id, privacy, solo, topic, created_at, ended_at
            FROM sessions
            WHERE id = $1
              AND ${visibilityWhereFragment(2)}
@@ -3276,7 +3323,7 @@ const sessionsRoutesPluginAsync: FastifyPluginAsync<SessionsRoutesOptions> = asy
         `UPDATE sessions
          SET privacy = $1
          WHERE id = $2
-         RETURNING id, host_user_id, privacy, topic, created_at, ended_at`,
+         RETURNING id, host_user_id, privacy, solo, topic, created_at, ended_at`,
         [desiredPrivacy, sessionId],
       );
       const updated = updateResult.rows[0];

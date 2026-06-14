@@ -126,6 +126,7 @@ function makeProposePool(): { pool: DbPool; store: Store } {
         payload: {
           host_user_id: FIXTURE_USER_ID,
           privacy: 'public',
+          solo: false,
           topic: 'WS propose test',
           created_at: '2026-05-11T10:00:00.000Z',
         },
@@ -171,6 +172,7 @@ function makeProposePool(): { pool: DbPool; store: Store } {
         payload: {
           host_user_id: NON_PARTICIPANT_USER_ID,
           privacy: 'public',
+          solo: false,
           topic: 'Non-participant session',
           created_at: '2026-05-11T10:00:00.000Z',
         },

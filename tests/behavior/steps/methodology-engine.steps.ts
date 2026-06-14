@@ -73,6 +73,7 @@ Given(
       payload: {
         host_user_id: ME_HOST_ID,
         privacy: 'public',
+        solo: false,
         topic: 'Methodology engine behavior tests',
         created_at: tsAt(0),
       },

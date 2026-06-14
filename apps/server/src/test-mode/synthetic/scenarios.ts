@@ -123,6 +123,7 @@ function bootstrapEvents(sessionId: string, hostUserId: string, idFactory: IdFac
       payload: {
         host_user_id: hostUserId,
         privacy: 'public',
+        solo: false,
         topic: SYNTHETIC_TOPIC,
         created_at: T0,
       },

@@ -292,6 +292,7 @@ When(
       payload: {
         host_user_id: hostUserId,
         privacy: 'public',
+        solo: false,
         topic: `broadcast cucumber ${sequence}`,
         created_at: '2026-05-11T12:00:00.000Z',
       },

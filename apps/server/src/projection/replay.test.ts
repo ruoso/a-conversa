@@ -90,6 +90,7 @@ describe('applyEvent — session-created / session-ended', () => {
       makeEvent(1, 'session-created', HOST_ID, T0, {
         host_user_id: HOST_ID,
         privacy: 'public',
+        solo: false,
         topic: 'Test debate',
         created_at: T0,
       }),
@@ -109,6 +110,7 @@ describe('applyEvent — session-restarted (sl_restart_endpoint)', () => {
       makeEvent(1, 'session-created', HOST_ID, T0, {
         host_user_id: HOST_ID,
         privacy: 'public',
+        solo: false,
         topic: 'Reopen me',
         created_at: T0,
       }),
@@ -130,6 +132,7 @@ describe('applyEvent — session-restarted (sl_restart_endpoint)', () => {
       makeEvent(1, 'session-created', HOST_ID, T0, {
         host_user_id: HOST_ID,
         privacy: 'public',
+        solo: false,
         topic: 'Reopen me',
         created_at: T0,
       }),
@@ -154,6 +157,7 @@ describe('applyEvent — session-mode-changed (ADR 0028)', () => {
       makeEvent(1, 'session-created', HOST_ID, T0, {
         host_user_id: HOST_ID,
         privacy: 'public',
+        solo: false,
         topic: 'Test debate',
         created_at: T0,
       }),
@@ -185,6 +189,7 @@ describe('applyEvent — session-mode-changed (ADR 0028)', () => {
       makeEvent(1, 'session-created', HOST_ID, T0, {
         host_user_id: HOST_ID,
         privacy: 'public',
+        solo: false,
         topic: 'Test debate',
         created_at: T0,
       }),
@@ -607,6 +612,7 @@ describe('applyEvent — proposal / vote / commit (classify-node)', () => {
       makeEvent(1, 'session-created', HOST_ID, T0, {
         host_user_id: HOST_ID,
         privacy: 'public',
+        solo: false,
         topic: 'Test',
         created_at: T0,
       }),
@@ -846,6 +852,7 @@ function seedThreeParticipantNode(projection: ReturnType<typeof createEmptyProje
     makeEvent(1, 'session-created', HOST_ID, T0, {
       host_user_id: HOST_ID,
       privacy: 'public',
+      solo: false,
       topic: 'Test',
       created_at: T0,
     }),
@@ -1458,6 +1465,7 @@ describe('applyEvent — facet-resolution sweep clears stale pending proposals',
       makeEvent(1, 'session-created', HOST_ID, T0, {
         host_user_id: HOST_ID,
         privacy: 'public',
+        solo: false,
         topic: 'Test',
         created_at: T0,
       }),
@@ -2222,6 +2230,7 @@ describe('applyEvent — session id check', () => {
       payload: {
         host_user_id: HOST_ID,
         privacy: 'public',
+        solo: false,
         topic: 't',
         created_at: T0,
       },
@@ -2246,6 +2255,7 @@ function buildRandomLog(): Event[] {
     makeEvent(1, 'session-created', HOST_ID, T0, {
       host_user_id: HOST_ID,
       privacy: 'public',
+      solo: false,
       topic: 't',
       created_at: T0,
     }),

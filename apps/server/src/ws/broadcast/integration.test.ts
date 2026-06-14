@@ -145,6 +145,7 @@ function buildEvent(sequence: number): Event {
     payload: {
       host_user_id: FIXTURE_USER_ID,
       privacy: 'public',
+      solo: false,
       topic: `integration ${sequence}`,
       created_at: '2026-05-11T12:00:00.000Z',
     },

@@ -51,6 +51,7 @@ const REPRESENTATIVE_PAYLOADS: Record<EventKind, unknown> = {
   'session-created': {
     host_user_id: HOST_USER_ID,
     privacy: 'public',
+    solo: false,
     topic: 'A topic',
     created_at: '2026-05-10T12:34:56Z',
   },

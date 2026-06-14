@@ -135,6 +135,7 @@ function makeSnapshotPool(): { pool: DbPool; store: Store } {
         payload: {
           host_user_id: FIXTURE_USER_ID,
           privacy: 'public',
+          solo: false,
           topic: 'WS snapshot test',
           created_at: t(0).toISOString(),
         },
@@ -639,6 +640,7 @@ describe('serializeProjectionForWire — wire-shape pin', () => {
         payload: {
           host_user_id: FIXTURE_USER_ID,
           privacy: 'public',
+          solo: false,
           topic: 'shape-pin',
           created_at: '2026-05-11T10:00:00.000Z',
         },
@@ -723,6 +725,7 @@ describe('serializeProjectionForWire — wire-shape pin', () => {
         payload: {
           host_user_id: FIXTURE_USER_ID,
           privacy: 'public',
+          solo: false,
           topic: 'flatten-test',
           created_at: '2026-05-11T10:00:00.000Z',
         },
@@ -833,6 +836,7 @@ describe('serializeProjectionForWire — wire-shape pin', () => {
         payload: {
           host_user_id: FIXTURE_USER_ID,
           privacy: 'public',
+          solo: false,
           topic: 'annotation-endpoint serializer pin',
           created_at: '2026-05-11T10:00:00.000Z',
         },

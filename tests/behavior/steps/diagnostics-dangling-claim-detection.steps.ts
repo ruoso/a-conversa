@@ -67,6 +67,7 @@ async function seedLifecycle(world: AConversaWorld): Promise<void> {
     payload: {
       host_user_id: DC_HOST_ID,
       privacy: 'public',
+      solo: false,
       topic: 'Diagnostics dangling-claim-detection behavior tests',
       created_at: tsAt(0),
     },

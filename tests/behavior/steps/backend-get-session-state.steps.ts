@@ -123,6 +123,7 @@ Given(
     await seed(1, 'session-created', {
       host_user_id: row.host_user_id,
       privacy: 'public',
+      solo: false,
       topic: 'public debate',
       created_at: '2026-05-10T12:00:00Z',
     });

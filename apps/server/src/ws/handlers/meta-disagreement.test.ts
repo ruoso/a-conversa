@@ -164,6 +164,7 @@ function makeMarkPool(): { pool: DbPool; store: Store } {
         payload: {
           host_user_id: FIXTURE_USER_ID,
           privacy: 'public',
+          solo: false,
           topic: 'WS mark-meta-disagreement test',
           created_at: t(0).toISOString(),
         },
@@ -271,6 +272,7 @@ function makeMarkPool(): { pool: DbPool; store: Store } {
         payload: {
           host_user_id: OTHER_HOST_ID,
           privacy: 'public',
+          solo: false,
           topic: 'Non-moderator session',
           created_at: t(0).toISOString(),
         },
@@ -362,6 +364,7 @@ function makeMarkPool(): { pool: DbPool; store: Store } {
         payload: {
           host_user_id: FIXTURE_USER_ID,
           privacy: 'public',
+          solo: false,
           topic: 'Committed-proposal session',
           created_at: t(0).toISOString(),
         },

@@ -116,6 +116,7 @@ function sessionCreatedEvent(seq: number): Event {
     payload: {
       host_user_id: ACTOR,
       privacy: 'public',
+      solo: false,
       topic: 'Synthetic session for the selector test.',
       created_at: '2026-05-16T00:00:00.000Z',
     },

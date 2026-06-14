@@ -91,6 +91,7 @@ function seededHarness(): ConcurrentWriteHarness {
           payload: {
             host_user_id: ALICE_ID,
             privacy: 'public',
+            solo: false,
             topic: 'concurrent-writes scenario',
             created_at: '2026-05-11T10:00:00.000Z',
           },

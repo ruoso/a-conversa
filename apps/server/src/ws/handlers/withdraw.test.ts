@@ -241,6 +241,7 @@ function makeWithdrawPool(): { pool: DbPool; store: Store } {
         payload: {
           host_user_id: FIXTURE_USER_ID,
           privacy: 'public',
+          solo: false,
           topic: 'WS withdraw test',
           created_at: t(0).toISOString(),
         },
@@ -323,6 +324,7 @@ function makeWithdrawPool(): { pool: DbPool; store: Store } {
         payload: {
           host_user_id: OTHER_HOST_ID,
           privacy: 'public',
+          solo: false,
           topic: 'Non-proposer withdraw test',
           created_at: t(0).toISOString(),
         },
@@ -412,6 +414,7 @@ function makeWithdrawPool(): { pool: DbPool; store: Store } {
         payload: {
           host_user_id: FIXTURE_USER_ID,
           privacy: 'public',
+          solo: false,
           topic: 'Committed-proposal withdraw test',
           created_at: t(0).toISOString(),
         },
@@ -574,6 +577,7 @@ function makeWithdrawPool(): { pool: DbPool; store: Store } {
         payload: {
           host_user_id: FIXTURE_USER_ID,
           privacy: 'public',
+          solo: false,
           topic: 'Meta-disagree withdraw test',
           created_at: t(0).toISOString(),
         },
@@ -712,6 +716,7 @@ function makeWithdrawPool(): { pool: DbPool; store: Store } {
         payload: {
           host_user_id: FIXTURE_USER_ID,
           privacy: 'public',
+          solo: false,
           topic: 'No-emission withdraw test',
           created_at: t(0).toISOString(),
         },
@@ -793,6 +798,7 @@ function makeWithdrawPool(): { pool: DbPool; store: Store } {
         payload: {
           host_user_id: FIXTURE_USER_ID,
           privacy: 'public',
+          solo: false,
           topic: 'Edge-withdraw test',
           created_at: t(0).toISOString(),
         },
@@ -941,6 +947,7 @@ function makeWithdrawPool(): { pool: DbPool; store: Store } {
         payload: {
           host_user_id: FIXTURE_USER_ID,
           privacy: 'public',
+          solo: false,
           topic: 'Decompose-withdraw test',
           created_at: t(0).toISOString(),
         },
@@ -1091,6 +1098,7 @@ function makeWithdrawPool(): { pool: DbPool; store: Store } {
         payload: {
           host_user_id: FIXTURE_USER_ID,
           privacy: 'public',
+          solo: false,
           topic: 'Interpretive-split-withdraw test',
           created_at: t(0).toISOString(),
         },

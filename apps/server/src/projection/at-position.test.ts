@@ -50,6 +50,7 @@ function buildLog(): Event[] {
     makeEvent(1, 'session-created', HOST_ID, T0, {
       host_user_id: HOST_ID,
       privacy: 'public',
+      solo: false,
       topic: 'Test debate',
       created_at: T0,
     }),
@@ -174,6 +175,7 @@ describe('projectAtPosition', () => {
       makeEvent(1, 'session-created', HOST_ID, T0, {
         host_user_id: HOST_ID,
         privacy: 'public',
+        solo: false,
         topic: 'Test debate',
         created_at: T0,
       }),

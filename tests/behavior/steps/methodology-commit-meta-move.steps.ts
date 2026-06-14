@@ -83,6 +83,7 @@ async function seedLifecycle(world: AConversaWorld): Promise<void> {
     payload: {
       host_user_id: CMM_HOST_ID,
       privacy: 'public',
+      solo: false,
       topic: 'Commit-meta-move behavior tests',
       created_at: tsAt(0),
     },

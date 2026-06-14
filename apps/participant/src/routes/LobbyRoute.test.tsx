@@ -804,6 +804,7 @@ describe('LobbyRoute — auto-navigation handoff to operate route', () => {
         host_user_id: HOST_USER_ID,
         topic: 'topic',
         privacy: 'public',
+        solo: false,
       },
     },
     {

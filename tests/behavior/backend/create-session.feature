@@ -38,6 +38,20 @@ Feature: POST /sessions — create a debate session
     And the sessions row's privacy is "public"
     And the session-created event's payload privacy is "public"
 
+  Scenario: Solo creation writes the flag to the row, the response, and the event
+    When I POST /sessions with topic "A solo prep session" and solo true
+    Then the response status is 201
+    And the response body's solo is true
+    And the session-created event's payload solo is true
+    And the sessions row's solo is true
+
+  Scenario: Solo defaults to false when the body omits it
+    When I POST /sessions with topic "A live debate by default" and no solo field
+    Then the response status is 201
+    And the response body's solo is false
+    And the session-created event's payload solo is false
+    And the sessions row's solo is false
+
   Scenario: Empty topic is rejected
     When I POST /sessions with topic "" and no privacy field
     Then the response status is 400

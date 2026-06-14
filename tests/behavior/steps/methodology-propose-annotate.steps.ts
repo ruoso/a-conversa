@@ -88,6 +88,7 @@ async function seedLifecycle(world: AConversaWorld): Promise<void> {
     payload: {
       host_user_id: PA_HOST_ID,
       privacy: 'public',
+      solo: false,
       topic: 'Propose-annotate behavior tests',
       created_at: tsAt(0),
     },

@@ -80,6 +80,7 @@ Given(
       payload: {
         host_user_id: FKM_HOST_ID,
         privacy: 'public',
+        solo: false,
         topic: 'facet-keyed meta-disagreement behavior tests',
         created_at: tsAt(0),
       },

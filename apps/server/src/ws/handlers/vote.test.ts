@@ -128,6 +128,7 @@ function makeVotePool(): { pool: DbPool; store: Store } {
         payload: {
           host_user_id: FIXTURE_USER_ID,
           privacy: 'public',
+          solo: false,
           topic: 'WS vote test',
           created_at: t0.toISOString(),
         },
@@ -201,6 +202,7 @@ function makeVotePool(): { pool: DbPool; store: Store } {
         payload: {
           host_user_id: FIXTURE_USER_ID,
           privacy: 'public',
+          solo: false,
           topic: 'Pending vote test',
           created_at: t0.toISOString(),
         },

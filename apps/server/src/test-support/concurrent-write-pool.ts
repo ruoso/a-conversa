@@ -82,6 +82,10 @@ export interface SessionRow {
   readonly id: string;
   readonly host_user_id: string;
   readonly privacy: 'public' | 'private';
+  // Solo-mode flag (sp_session_solo_flag / ADR 0049). Optional here so
+  // seeders that predate the column keep working; the row-shape
+  // projections below default it to `false` (the real column is NOT NULL).
+  readonly solo?: boolean;
   readonly topic: string;
   readonly created_at: Date;
   ended_at: Date | null;
@@ -585,6 +589,7 @@ export function makeConcurrentWritePool(
               id: updated.id,
               host_user_id: updated.host_user_id,
               privacy: updated.privacy,
+              solo: updated.solo ?? false,
               topic: updated.topic,
               created_at: updated.created_at,
               ended_at: updated.ended_at,
@@ -744,6 +749,7 @@ export function makeConcurrentWritePool(
               id: session.id,
               host_user_id: session.host_user_id,
               privacy: session.privacy,
+              solo: session.solo ?? false,
               topic: session.topic,
               created_at: session.created_at,
               ended_at: session.ended_at,

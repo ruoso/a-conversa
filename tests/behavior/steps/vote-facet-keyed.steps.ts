@@ -79,6 +79,7 @@ Given(
       payload: {
         host_user_id: FK_HOST_ID,
         privacy: 'public',
+        solo: false,
         topic: 'facet-keyed vote behavior tests',
         created_at: tsAt(0),
       },

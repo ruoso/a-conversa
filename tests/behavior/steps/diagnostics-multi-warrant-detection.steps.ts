@@ -74,6 +74,7 @@ async function seedLifecycle(world: AConversaWorld): Promise<void> {
     payload: {
       host_user_id: MW_HOST_ID,
       privacy: 'public',
+      solo: false,
       topic: 'Diagnostics multi-warrant-detection behavior tests',
       created_at: tsAt(0),
     },

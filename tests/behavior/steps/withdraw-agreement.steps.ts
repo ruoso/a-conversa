@@ -66,6 +66,7 @@ Given(
       payload: {
         host_user_id: WA_HOST_ID,
         privacy: 'public',
+        solo: false,
         topic: 'withdraw-agreement behavior tests',
         created_at: tsAt(0),
       },

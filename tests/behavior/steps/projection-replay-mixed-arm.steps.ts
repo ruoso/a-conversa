@@ -66,6 +66,7 @@ Given(
       payload: {
         host_user_id: MA_HOST_ID,
         privacy: 'public',
+        solo: false,
         topic: 'Projection mixed-arm replay tests',
         created_at: tsAt(0),
       },

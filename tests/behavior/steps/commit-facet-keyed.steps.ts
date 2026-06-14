@@ -82,6 +82,7 @@ Given(
       payload: {
         host_user_id: FKC_HOST_ID,
         privacy: 'public',
+        solo: false,
         topic: 'facet-keyed commit behavior tests',
         created_at: tsAt(0),
       },

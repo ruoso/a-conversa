@@ -198,6 +198,7 @@ Given(
         JSON.stringify({
           host_user_id: hostId,
           privacy: 'public',
+          solo: false,
           topic: `Vote test (${hostScreenName})`,
           created_at: t0,
         }),

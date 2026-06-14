@@ -153,6 +153,7 @@ function makeCommitPool(): { pool: DbPool; store: Store } {
         payload: {
           host_user_id: FIXTURE_USER_ID,
           privacy: 'public',
+          solo: false,
           topic: 'WS commit test',
           created_at: t(0).toISOString(),
         },
@@ -291,6 +292,7 @@ function makeCommitPool(): { pool: DbPool; store: Store } {
         payload: {
           host_user_id: OTHER_HOST_ID,
           privacy: 'public',
+          solo: false,
           topic: 'Non-moderator session',
           created_at: t(0).toISOString(),
         },
@@ -366,6 +368,7 @@ function makeCommitPool(): { pool: DbPool; store: Store } {
         payload: {
           host_user_id: FIXTURE_USER_ID,
           privacy: 'public',
+          solo: false,
           topic: 'Half-agree session',
           created_at: t(0).toISOString(),
         },

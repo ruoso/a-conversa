@@ -83,6 +83,7 @@ describe('EventEnvelope round-trip', () => {
       payload: {
         host_user_id: HOST_USER_ID,
         privacy: 'public',
+        solo: false,
         topic: 'A topic',
         created_at: '2026-05-10T12:34:56Z',
       },
@@ -103,6 +104,7 @@ describe('session-created payload schema', () => {
   const valid = {
     host_user_id: HOST_USER_ID,
     privacy: 'private' as const,
+    solo: false,
     topic: 'Resolved: this is a debate motion',
     created_at: '2026-05-10T12:34:56Z',
   };
@@ -112,6 +114,39 @@ describe('session-created payload schema', () => {
     const wire = JSON.parse(JSON.stringify(parsed)) as unknown;
     const reparsed = sessionCreatedPayloadSchema.parse(wire);
     expect(reparsed).toEqual(valid);
+  });
+
+  it('rejects a session-created event missing solo via validateEvent (schema-on-write)', () => {
+    // sp_session_solo_flag / ADR 0049: `solo` is required in the
+    // payload so replay/projection always see the flag. A
+    // `session-created` event without it must fail schema-on-write.
+    const envelope = {
+      id: EVENT_ID,
+      sessionId: SESSION_ID,
+      sequence: 0,
+      kind: 'session-created' as const,
+      actor: ACTOR_ID,
+      payload: {
+        host_user_id: valid.host_user_id,
+        privacy: valid.privacy,
+        topic: valid.topic,
+        created_at: valid.created_at,
+      },
+      createdAt: '2026-05-10T12:34:56Z',
+    };
+    let caught: unknown;
+    try {
+      validateEvent(envelope);
+    } catch (error) {
+      caught = error;
+    }
+    expect(caught).toBeInstanceOf(EventValidationError);
+    expect((caught as Error).message).toContain("'session-created'");
+  });
+
+  it('rejects a non-boolean solo', () => {
+    const result = sessionCreatedPayloadSchema.safeParse({ ...valid, solo: 'yes' });
+    expect(result.success).toBe(false);
   });
 
   it('rejects an invalid privacy value via validateEvent and names the kind', () => {
@@ -2013,6 +2048,7 @@ const REPRESENTATIVE_PAYLOADS: Record<EventKind, unknown> = {
   'session-created': {
     host_user_id: HOST_USER_ID,
     privacy: 'public',
+    solo: false,
     topic: 'A topic',
     created_at: '2026-05-10T12:34:56Z',
   },

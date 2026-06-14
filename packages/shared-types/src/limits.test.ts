@@ -331,6 +331,7 @@ describe('limits — short-label caps', () => {
       host_user_id: UUID_A,
       privacy: 'public' as const,
       created_at: TS,
+      solo: false,
     };
 
     it('accepts topic exactly at the cap', () => {

@@ -120,6 +120,7 @@ function seedSession(): Projection {
     makeEvent(nextSeq(), 'session-created', HOST_ID, T0, {
       host_user_id: HOST_ID,
       privacy: 'public',
+      solo: false,
       topic: 't',
       created_at: T0,
     }),

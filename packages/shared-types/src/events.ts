@@ -223,6 +223,13 @@ export const eventKindSchema = z.enum(eventKinds);
 export const sessionCreatedPayloadSchema = z.object({
   host_user_id: z.string().uuid(),
   privacy: z.enum(['public', 'private']),
+  // Solo-mode flag (sp_session_solo_flag / ADR 0049). `true` iff the
+  // session was created as a solo prep session; the projector/replay
+  // reconstruct session state from the event log, so the flag lives in
+  // the payload (not the row alone), exactly as `privacy` does.
+  // Schema-on-write: a `session-created` event missing `solo` is
+  // rejected by `validateEvent`.
+  solo: z.boolean(),
   // Topic length cap mirrors the HTTP-layer `maxLength: 256` already
   // enforced on `createSessionBodySchema`. See
   // `packages/shared-types/src/limits.ts` and finding F-003 in

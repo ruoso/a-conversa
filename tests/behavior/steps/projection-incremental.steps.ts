@@ -259,6 +259,7 @@ Given(
       payload: {
         host_user_id: HOST_ID,
         privacy: 'public',
+        solo: false,
         topic: 'Projection incremental behavior tests',
         created_at: tsAt(0),
       },

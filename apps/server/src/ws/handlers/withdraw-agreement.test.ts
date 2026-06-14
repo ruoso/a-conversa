@@ -146,6 +146,7 @@ function makeWithdrawAgreementPool(): { pool: DbPool; store: Store } {
         payload: {
           host_user_id: FIXTURE_USER_ID,
           privacy: 'public',
+          solo: false,
           topic: 'Committed-classify withdraw-agreement test',
           created_at: t(0).toISOString(),
         },
@@ -297,6 +298,7 @@ function makeWithdrawAgreementPool(): { pool: DbPool; store: Store } {
         payload: {
           host_user_id: FIXTURE_USER_ID,
           privacy: 'public',
+          solo: false,
           topic: 'Pending-classify withdraw-agreement test',
           created_at: t(0).toISOString(),
         },
@@ -447,6 +449,7 @@ function makeWithdrawAgreementPool(): { pool: DbPool; store: Store } {
         payload: {
           host_user_id: FIXTURE_USER_ID,
           privacy: 'public',
+          solo: false,
           topic: 'No-prior-agree withdraw-agreement test',
           created_at: t(0).toISOString(),
         },
@@ -618,6 +621,7 @@ function makeWithdrawAgreementPool(): { pool: DbPool; store: Store } {
         payload: {
           host_user_id: OTHER_HOST_ID,
           privacy: 'public',
+          solo: false,
           topic: 'Outsider withdraw-agreement test',
           created_at: t(0).toISOString(),
         },

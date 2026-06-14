@@ -211,6 +211,7 @@ Given(
         JSON.stringify({
           host_user_id: hostId,
           privacy: 'public',
+          solo: false,
           topic: `Commit test (${hostScreenName})`,
           created_at: t(0),
         }),
@@ -408,6 +409,7 @@ Given(
         JSON.stringify({
           host_user_id: otherHostId,
           privacy: 'public',
+          solo: false,
           topic: `Non-moderator commit test`,
           created_at: t(0),
         }),
@@ -528,6 +530,7 @@ Given(
         JSON.stringify({
           host_user_id: hostId,
           privacy: 'public',
+          solo: false,
           topic: `Half-agree commit test`,
           created_at: t(0),
         }),

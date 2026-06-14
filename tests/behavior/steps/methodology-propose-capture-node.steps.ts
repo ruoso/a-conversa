@@ -83,6 +83,7 @@ async function seedLifecycle(world: AConversaWorld): Promise<void> {
     payload: {
       host_user_id: CN_HOST_ID,
       privacy: 'public',
+      solo: false,
       topic: 'Propose-capture-node behavior tests',
       created_at: tsAt(0),
     },

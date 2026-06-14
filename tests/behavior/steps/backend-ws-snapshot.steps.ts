@@ -189,6 +189,7 @@ Given(
         JSON.stringify({
           host_user_id: hostId,
           privacy: 'public',
+          solo: false,
           topic: `Snapshot test (${hostScreenName})`,
           created_at: t(0),
         }),

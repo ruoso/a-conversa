@@ -145,6 +145,7 @@ Given(
       payload: {
         host_user_id: DC_HOST_ID,
         privacy: 'public',
+        solo: false,
         topic: 'Defeater-capture behavior tests',
         created_at: tsAt(0),
       },

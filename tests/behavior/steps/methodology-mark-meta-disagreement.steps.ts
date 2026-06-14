@@ -81,6 +81,7 @@ async function seedBaseSession(world: AConversaWorld): Promise<void> {
     payload: {
       host_user_id: ML_HOST_ID,
       privacy: 'public',
+      solo: false,
       topic: 'Meta-disagreement-logic behavior tests',
       created_at: tsAt(0),
     },

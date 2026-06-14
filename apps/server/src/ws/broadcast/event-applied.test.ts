@@ -53,6 +53,7 @@ function fixtureEvent(sessionId: string, sequence: number): Event {
     payload: {
       host_user_id: '00000000-0000-4000-8000-000000000a99',
       privacy: 'public',
+      solo: false,
       topic: `fixture session ${sessionId}`,
       created_at: '2026-05-11T12:00:00.000Z',
     },

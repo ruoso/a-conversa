@@ -8,6 +8,7 @@
     "payload": {
       "host_user_id": "10000001-0000-4000-8000-00000000c001",
       "privacy": "public",
+      "solo": false,
       "topic": "Should zoos exist?",
       "created_at": "2026-03-01T18:00:01.000Z"
     },

@@ -104,6 +104,7 @@ Given(
     await append('session-created', ISI_HOST_ID, {
       host_user_id: ISI_HOST_ID,
       privacy: 'public',
+      solo: false,
       topic: 'Interpretive-split edge inheritance tests',
       created_at: tsAt(0),
     });

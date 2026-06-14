@@ -121,6 +121,7 @@ function makeLabelSnapshotPool(): { pool: DbPool; store: Store } {
         payload: {
           host_user_id: FIXTURE_USER_ID,
           privacy: 'public',
+          solo: false,
           topic: 'WS label-snapshot test',
           created_at: t(0).toISOString(),
         },
@@ -152,6 +153,7 @@ function makeLabelSnapshotPool(): { pool: DbPool; store: Store } {
         payload: {
           host_user_id: OTHER_HOST_ID,
           privacy: 'public',
+          solo: false,
           topic: 'Non-moderator label-snapshot test',
           created_at: t(0).toISOString(),
         },

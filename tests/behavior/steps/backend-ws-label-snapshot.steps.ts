@@ -167,6 +167,7 @@ Given(
         JSON.stringify({
           host_user_id: hostId,
           privacy: 'public',
+          solo: false,
           topic: `Label-snapshot test (${hostScreenName})`,
           created_at: t(0),
         }),
@@ -238,6 +239,7 @@ Given(
         JSON.stringify({
           host_user_id: otherHostId,
           privacy: 'public',
+          solo: false,
           topic: `Non-moderator label-snapshot test`,
           created_at: t(0),
         }),

@@ -1,0 +1,36 @@
+-- Sessions: the solo-mode flag.
+--
+-- Refinement: tasks/refinements/solo_prep/sp_session_solo_flag.md
+-- TaskJuggler: solo_prep.sp_session_solo_flag
+-- ADR: docs/adr/0049-solo-prep-party-of-one-agreement-and-operator-position.md
+-- Forward-only per ADR 0020 (no down migration).
+--
+-- **What this adds.** A `solo BOOLEAN NOT NULL DEFAULT false` column on
+-- `sessions`. A session is a live debate unless explicitly created as a
+-- solo prep session; the flag is the backend foundation every M13
+-- solo-specific branch keys off (ADR 0049: "A flag, not a role, drives
+-- behavior"). It is set once at creation and is immutable thereafter —
+-- there is no toggle endpoint and no live<->solo conversion.
+--
+-- **Boolean, not a `mode` enum** (refinement Decision). There is exactly
+-- one axis today (solo vs. not) and every consumer branches as
+-- `if (session.solo)`; ADR 0049's "both-sides" growth path is reached by
+-- adding a second seat, not a new mode value, so an enum buys no real
+-- extensibility. `solo` is a departure flag from the default (like
+-- `archived`), for which boolean-default-false is the honest shape.
+--
+-- **Additive, no backfill needed.** The `DEFAULT false` covers every
+-- existing row, so prior sessions become `solo = false` — exactly the
+-- "live unless created solo" semantics.
+--
+-- **Backward-compat (ADR 0034 image-rollback invariant).** The
+-- immediately previous deployed image never reads or writes `solo`; a
+-- nullable-safe ADD COLUMN with a default is transparent to it. The
+-- migration-safety linter (`pnpm run lint:migrations`) is clean by
+-- construction — no drop/rename/alter-type/set-not-null/
+-- add-not-null-without-default/truncate — so no escape-hatch marker is
+-- needed. The IF NOT EXISTS guard mirrors `0002_sessions.sql` and keeps
+-- the file idempotent.
+
+ALTER TABLE sessions
+    ADD COLUMN IF NOT EXISTS solo BOOLEAN NOT NULL DEFAULT false;

@@ -44,6 +44,7 @@ function makeEvent(sessionId: string, sequence: number): Event {
     payload: {
       host_user_id: '00000000-0000-4000-8000-0000000000aa',
       privacy: 'public',
+      solo: false,
       topic: 'audience selector test',
       created_at: '2026-05-18T10:00:00.000Z',
     },

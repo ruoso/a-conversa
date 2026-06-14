@@ -70,6 +70,7 @@ describe('summarizeEvent — free-text kinds (verbatim, never translated)', () =
     const e = ev('session-created', {
       host_user_id: ACTOR,
       privacy: 'public',
+      solo: false,
       topic: 'Should cities ban cars downtown?',
       created_at: TS,
     });
@@ -267,7 +268,10 @@ describe('summarizeEvent — totality + purity', () => {
   // One representative payload per kind so the helper is exercised across
   // all 17 `EventKind`s — a missing case would throw or mis-narrow here.
   const ALL: Array<[EventKind, unknown]> = [
-    ['session-created', { host_user_id: ACTOR, privacy: 'public', topic: 't', created_at: TS }],
+    [
+      'session-created',
+      { host_user_id: ACTOR, privacy: 'public', solo: false, topic: 't', created_at: TS },
+    ],
     ['session-ended', { ended_at: TS }],
     [
       'participant-joined',

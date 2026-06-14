@@ -83,6 +83,7 @@ async function seedBaseSession(world: AConversaWorld): Promise<void> {
     payload: {
       host_user_id: SN_HOST_ID,
       privacy: 'public',
+      solo: false,
       topic: 'Snapshot-logic behavior tests',
       created_at: tsAt(0),
     },

@@ -30,6 +30,7 @@ task solo_prep "Solo Prep" {
   task sp_session_solo_flag "Solo mode flag on sessions + creation" {
     effort 1d
     allocate team
+    complete 100
     depends !sp_adr
     note "Add a `solo` mode flag to the sessions row (boolean vs. mode-enum is an open refinement question) and thread it through session creation and the session response/projection. Backend foundation for the solo behaviors; reuses backend.session_management wholesale."
   }

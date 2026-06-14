@@ -106,6 +106,11 @@ interface SessionRow {
   id: string;
   host_user_id: string;
   privacy: string;
+  // Solo-mode flag (sp_session_solo_flag / ADR 0049). Set once at
+  // creation; defaults to false (a live debate). Optional in the test
+  // interface so seeders that predate the column keep working (same
+  // pattern as `started_at` below); projections default it to `false`.
+  solo?: boolean;
   topic: string;
   created_at: Date;
   ended_at: Date | null;
@@ -245,11 +250,13 @@ function makeMemoryPool(initialUsers: UserRow[]): {
       });
     }
     if (text.includes('INSERT INTO sessions')) {
-      const [hostUserId, privacy, topic] = p as [string, string, string];
+      // Production INSERT column order: (host_user_id, privacy, solo, topic).
+      const [hostUserId, privacy, solo, topic] = p as [string, string, boolean, string];
       const row: SessionRow = {
         id: synthesizeUuid(nextSessionId++),
         host_user_id: hostUserId,
         privacy,
+        solo,
         topic,
         created_at: new Date('2026-05-10T12:00:00.000Z'),
         ended_at: null,
@@ -500,7 +507,10 @@ function makeMemoryPool(initialUsers: UserRow[]): {
             s.host_user_id === userId ||
             store.participants.some((sp) => sp.session_id === s.id && sp.user_id === userId)),
       );
-      return Promise.resolve({ rows: visible as unknown as TRow[] });
+      // Default `solo` to false for seeded rows that predate the column
+      // (optional in the test interface; the real column is NOT NULL).
+      const visibleWithSolo = visible.map((s) => ({ ...s, solo: s.solo ?? false }));
+      return Promise.resolve({ rows: visibleWithSolo as unknown as TRow[] });
     }
     if (text.includes('UPDATE sessions') && text.includes('SET privacy = $1')) {
       // The `PATCH /sessions/:id/privacy` UPDATE. Flip the row's
@@ -514,6 +524,7 @@ function makeMemoryPool(initialUsers: UserRow[]): {
         return Promise.resolve({ rows: [] as TRow[] });
       }
       const updated: SessionRow = {
+        solo: false,
         ...(store.sessions[idx] as SessionRow),
         privacy: desiredPrivacy,
       };
@@ -532,6 +543,7 @@ function makeMemoryPool(initialUsers: UserRow[]): {
         return Promise.resolve({ rows: [] as TRow[] });
       }
       const updated: SessionRow = {
+        solo: false,
         ...(store.sessions[idx] as SessionRow),
         ended_at: new Date('2026-05-10T12:00:01.000Z'),
       };
@@ -774,6 +786,7 @@ function makeMemoryPool(initialUsers: UserRow[]): {
         id: s.id,
         host_user_id: s.host_user_id,
         privacy: s.privacy,
+        solo: s.solo ?? false,
         topic: s.topic,
         created_at: s.created_at,
         started_at: s.started_at ?? null,
@@ -887,7 +900,9 @@ function makeMemoryPool(initialUsers: UserRow[]): {
         const limit = (p[idx] as number) ?? sorted.length;
         pageEnd = Math.min(sorted.length, pageStart + limit);
       }
-      const page = sorted.slice(pageStart, pageEnd);
+      // Default `solo` to false for seeded rows that predate the column
+      // (optional in the test interface; the real column is NOT NULL).
+      const page = sorted.slice(pageStart, pageEnd).map((s) => ({ ...s, solo: s.solo ?? false }));
       return Promise.resolve({ rows: page as unknown as TRow[] });
     }
     // `auth_token_denylist` consult (post-`jwt_revocation_jti_denylist`).
@@ -1057,6 +1072,51 @@ describe('POST /sessions — successful creation', () => {
     const createdEvent = built.store.events.find((e) => e.kind === 'session-created');
     expect(createdEvent?.payload?.['privacy']).toBe('public');
   });
+
+  it('persists solo=true into the sessions row and the session-created event payload', async () => {
+    // sp_session_solo_flag: a `solo: true` creation must thread the flag
+    // through the single create transaction — onto the response, the
+    // sessions row, AND the `session-created` event payload (replay
+    // coherence, ADR 0049) — alongside the existing privacy/topic fields.
+    const token = await signSessionToken({ sub: ALICE_ID }, TEST_SECRET);
+    const response = await built.app.inject({
+      method: 'POST',
+      url: '/api/sessions',
+      headers: { cookie: `${SESSION_COOKIE_NAME}=${token}` },
+      payload: { topic: 'A solo prep session', solo: true },
+    });
+    expect(response.statusCode).toBe(201);
+    const body = response.json<{ solo?: boolean }>();
+    expect(body.solo).toBe(true);
+
+    expect(built.store.sessions[0]?.solo).toBe(true);
+    const createdEvent = built.store.events.find((e) => e.kind === 'session-created');
+    expect(createdEvent?.payload?.['solo']).toBe(true);
+
+    // Still a single atomic transaction — no ROLLBACK on the happy path.
+    expect(built.store.trace[0]).toBe('BEGIN');
+    expect(built.store.trace[built.store.trace.length - 1]).toBe('COMMIT');
+    expect(built.store.trace).not.toContain('ROLLBACK');
+  });
+
+  it('defaults solo to false (live debate) when the body omits it', async () => {
+    // "A session is a live debate unless created solo" — the default is
+    // applied in the handler (`body.solo ?? false`) and lands on the
+    // response, the row, and the event payload.
+    const token = await signSessionToken({ sub: ALICE_ID }, TEST_SECRET);
+    const response = await built.app.inject({
+      method: 'POST',
+      url: '/api/sessions',
+      headers: { cookie: `${SESSION_COOKIE_NAME}=${token}` },
+      payload: { topic: 'A live debate by default' },
+    });
+    expect(response.statusCode).toBe(201);
+    const body = response.json<{ solo?: boolean }>();
+    expect(body.solo).toBe(false);
+    expect(built.store.sessions[0]?.solo).toBe(false);
+    const createdEvent = built.store.events.find((e) => e.kind === 'session-created');
+    expect(createdEvent?.payload?.['solo']).toBe(false);
+  });
 });
 
 describe('POST /sessions — auth gate', () => {
@@ -1177,6 +1237,23 @@ describe('POST /sessions — body validation', () => {
     const body = response.json<{ error?: { code?: string } }>();
     expect(body.error?.code).toBe('validation-failed');
     expect(built.store.sessions).toHaveLength(0);
+  });
+
+  it('returns 400 when solo is not a boolean', async () => {
+    // sp_session_solo_flag: `solo` is `{ type: 'boolean' }` in the body
+    // schema, so a non-boolean (here a string) is rejected by the
+    // Fastify validator before the handler runs — nothing lands in the DB.
+    const response = await built.app.inject({
+      method: 'POST',
+      url: '/api/sessions',
+      headers: { cookie: `${SESSION_COOKIE_NAME}=${token}` },
+      payload: { topic: 'OK topic', solo: 'yes' },
+    });
+    expect(response.statusCode).toBe(400);
+    const body = response.json<{ error?: { code?: string } }>();
+    expect(body.error?.code).toBe('validation-failed');
+    expect(built.store.sessions).toHaveLength(0);
+    expect(built.store.events).toHaveLength(0);
   });
 
   it('returns 400 when topic is an empty string', async () => {
