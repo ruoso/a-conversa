@@ -513,7 +513,11 @@ export default defineConfig({
     // deferred to `backend.replay_endpoints.anonymous_public_session_log`.
     {
       name: 'chromium-audience-replay',
-      testMatch: /audience-replay\.spec\.ts$/,
+      // `sl_replay_go_live` widens this to also accept the go-live link's
+      // presence/absence + href + axe pin on the replay surface (Decision
+      // §D6) — the inverse of the live-route replay link, hosted here where
+      // the replay surface is already reached and seeded.
+      testMatch: /audience-replay(-go-live)?\.spec\.ts$/,
       dependencies: ['setup-auth'],
       use: {
         ...devices['Desktop Chrome'],

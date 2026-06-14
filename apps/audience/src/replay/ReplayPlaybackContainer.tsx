@@ -55,6 +55,7 @@ import {
 import { GraphView } from '@a-conversa/graph-view';
 
 import { DEFAULT_PLAYBACK_INTERVAL_MS, useReplayPlayback } from './useReplayPlayback.js';
+import { AudienceGoLiveLink } from '../routes/AudienceGoLiveLink.js';
 
 /**
  * The fixed playback-speed ladder (replay_speed_controls Decision §3). One
@@ -81,12 +82,23 @@ export interface ReplayPlaybackContainerProps {
    * log (Decision §2 / ADR 0043), so an out-of-range param lands at the head.
    */
   readonly initialPosition?: number | null | undefined;
+  /**
+   * Whether the underlying session is still live (its `ended_at` is unset),
+   * derived from the loaded log by the route via `isSessionLive`
+   * (sl_replay_go_live Decision §D2/§D3). When `true` the container renders
+   * the top-left "go live" return overlay; when `false` (the session has
+   * ended) the overlay is absent — there is no live feed to return to. The
+   * container stays presentational over this prop. Optional/`undefined` is
+   * treated as not-live so the overlay only appears on an explicit `true`.
+   */
+  readonly isLive?: boolean | undefined;
 }
 
 export function ReplayPlaybackContainer({
   sessionId,
   events,
   initialPosition,
+  isLive,
 }: ReplayPlaybackContainerProps): ReactElement {
   const { t } = useTranslation();
 
@@ -217,6 +229,14 @@ export function ReplayPlaybackContainer({
   return (
     <div data-testid="audience-replay-playback" className="relative h-screen w-screen">
       <GraphView events={prefix} instanceKey={sessionId} />
+
+      {/* The "go live" return affordance — top-left corner overlay, clear of
+          the top-right chapter index and the bottom controls bar. Shown only
+          when the underlying session is still live (sl_replay_go_live
+          Decision §D3 — the route derives `isLive` from the loaded log; the
+          container only renders). Once the session has ended there is no live
+          feed to return to, so the link is absent. */}
+      {isLive === true && <AudienceGoLiveLink sessionId={sessionId} />}
 
       {/* The clickable chapter index — the snapshot list rendered as chapters
           (Decision §3). Reuses the shipped presentational `SnapshotList` +

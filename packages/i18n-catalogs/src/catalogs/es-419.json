@@ -1313,6 +1313,10 @@
       "label": "Repetición",
       "ariaLabel": "Abrir la repetición de esta sesión en una pestaña nueva"
     },
+    "goLiveLink": {
+      "label": "En vivo",
+      "ariaLabel": "Volver a la sesión en vivo"
+    },
     "replay": {
       "loading": "Cargando replay…",
       "unavailableTitle": "Replay no disponible",

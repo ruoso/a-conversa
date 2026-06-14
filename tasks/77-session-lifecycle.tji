@@ -93,6 +93,7 @@ task session_lifecycle "Session lifecycle controls" {
     task sl_replay_go_live "'Go live' from replay → audience when the session is live" {
       effort 0.5d
       allocate team
+      complete 100
       depends !!sl_live_replay_link, audience.aud_url_routing
       note "In the replay surface, when the underlying session is still live (its ended_at is unset), present a 'go live' link that returns the viewer to the audience panel (/a/sessions/:id) — the inverse of the audience→replay link. Hidden once the session has ended (there is no live feed to return to). Role-aware routing is out of scope: the return link lands the audience surface; moderators/debaters reach their own live surfaces from the session list."
     }

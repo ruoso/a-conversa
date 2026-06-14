@@ -228,4 +228,41 @@ describe('AudienceReplayRoute', () => {
     expect(status.getAttribute('data-position')).toBe(String(log.length));
     expect(capturedGraphProps?.events).toHaveLength(log.length);
   });
+
+  // sl_replay_go_live (Acceptance §3): the "go live" overlay seam pinned at
+  // the integration boundary — the route derives `isLive` from the loaded log
+  // (Decision §D2/§D3) and the container renders the link only when the
+  // session is still live. Drives the real `events → isSessionLive → isLive
+  // prop → AudienceGoLiveLink` chain (the helper itself is unit-pinned in
+  // `replay/sessionLiveness.test.ts`).
+  it('(i) live log: the go-live return link renders, pointing at the live audience panel', async () => {
+    const log = makeLog(); // no `session-ended` → live
+    mockLog = { status: 'ready', events: log, retry: vi.fn() };
+    renderRoute(authenticatedAuth);
+
+    const link = await screen.findByTestId('audience-go-live-link');
+    expect(link.getAttribute('href')).toBe(`/a/sessions/${SESSION_ID}`);
+  });
+
+  it('(j) ended log: the go-live link is absent — there is no live feed to return to', async () => {
+    // The same head log with a trailing `session-ended` flips liveness off.
+    const endedLog: readonly Event[] = [
+      ...makeLog(),
+      {
+        id: '00000000-0000-4000-8000-0000000000ee',
+        sequence: 4,
+        kind: 'session-ended',
+        actor: CALLER_USER_ID,
+        createdAt: '2026-06-05T00:01:00.000Z',
+        payload: { ended_at: '2026-06-05T00:01:00.000Z' },
+      } as unknown as Event,
+    ];
+    mockLog = { status: 'ready', events: endedLog, retry: vi.fn() };
+    renderRoute(authenticatedAuth);
+
+    // The playback surface still mounts (ended sessions are replayable); only
+    // the go-live overlay is gone.
+    await screen.findByTestId('audience-replay-position');
+    expect(screen.queryByTestId('audience-go-live-link')).toBeNull();
+  });
 });

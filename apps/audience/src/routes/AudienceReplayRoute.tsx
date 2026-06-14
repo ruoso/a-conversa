@@ -36,6 +36,7 @@ import { useSessionEventLog } from '@a-conversa/shell';
 
 import { useAudienceLogPosition } from '../state/index.js';
 import { ReplayPlaybackContainer } from '../replay/ReplayPlaybackContainer.js';
+import { isSessionLive } from '../replay/sessionLiveness.js';
 import { PrivateSessionCta } from './PrivateSessionCta.js';
 
 export function AudienceReplayRoute(): ReactElement {
@@ -47,6 +48,13 @@ export function AudienceReplayRoute(): ReactElement {
   // router-agnostic container as a prop (replay_url_position_loading
   // Decision §1). `null` for absent/invalid; the container clamps the value.
   const initialPosition = useAudienceLogPosition();
+  // Liveness is a log-derived decision, so it lives here alongside
+  // `initialPosition` (sl_replay_go_live Decision §D2/§D3): the session is
+  // live iff the loaded log's latest lifecycle event is not `session-ended`.
+  // The container renders the "go live" return overlay only when this is
+  // true (live feed exists to return to). `events` is `[]` outside the
+  // `ready` branch, so this is harmless to compute before the guard.
+  const isLive = isSessionLive(events);
 
   if (status === 'loading') {
     return (
@@ -115,6 +123,7 @@ export function AudienceReplayRoute(): ReactElement {
       sessionId={sessionId ?? ''}
       events={events}
       initialPosition={initialPosition}
+      isLive={isLive}
     />
   );
 }
