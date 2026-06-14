@@ -23,6 +23,7 @@ task solo_prep "Solo Prep" {
   task sp_adr "ADR: solo-prep agreement-rule bend" {
     effort 0.5d
     allocate team
+    complete 100
     note "Record the two genuine semantic decisions in docs/solo-prep.md: the agreement rule is satisfied-by-construction for a party of one (auto-commit), and solo collapses the operator/debater capability split so the lone host/moderator may mark axioms and hold substance stances. Foundational — the other tasks implement it."
   }
 
