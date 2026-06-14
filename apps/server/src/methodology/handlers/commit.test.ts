@@ -426,6 +426,149 @@ describe('commit handler — rule 4: unanimous agree (moderator-excluded)', () =
 });
 
 // ---------------------------------------------------------------
+// Solo session (party-of-one) — agreement satisfied-by-construction.
+//
+// Per ADR 0049 / `sp_agreement_satisfied`: a solo session's empty
+// non-moderator participant set is vacuously satisfied, so the lone
+// moderator's commit lands without any debater vote. The bend is gated
+// strictly on `projection.solo` — a NON-solo session with no debaters
+// joined still rejects (the vacuum-rejection is its correct safety
+// signal). Both the facet-keyed and proposal-keyed (structural) arms
+// branch.
+// ---------------------------------------------------------------
+
+// Seed a moderator-only session at sequence 4 (no debaters), one node,
+// and one pending `classify-node` proposal. `solo` selects the
+// session-created flag under test.
+function seedModeratorOnlySession(solo: boolean): ReturnType<typeof createEmptyProjection> {
+  const projection = createEmptyProjection(SESSION_ID);
+  applyEvent(
+    projection,
+    makeEvent(1, 'session-created', HOST_ID, T0, {
+      host_user_id: HOST_ID,
+      privacy: 'public',
+      solo,
+      topic: 't',
+      created_at: T0,
+    }),
+  );
+  applyEvent(
+    projection,
+    makeEvent(2, 'participant-joined', MODERATOR_ID, T1, {
+      user_id: MODERATOR_ID,
+      role: 'moderator',
+      screen_name: 'M',
+      joined_at: T1,
+    }),
+  );
+  applyEvent(
+    projection,
+    makeEvent(3, 'node-created', MODERATOR_ID, T2, {
+      node_id: NODE_ID_1,
+      wording: 'A solo statement.',
+      created_by: MODERATOR_ID,
+      created_at: T2,
+    }),
+  );
+  applyEvent(projection, {
+    ...makeEvent(4, 'proposal', MODERATOR_ID, T3, {
+      proposal: { kind: 'classify-node', node_id: NODE_ID_1, classification: 'fact' },
+    }),
+    id: PROPOSAL_ID_1,
+  });
+  return projection;
+}
+
+describe('commit handler — solo session agreement (party-of-one)', () => {
+  it('accepts a facet-keyed commit from the lone moderator with no debater votes (solo: true)', () => {
+    const p = seedModeratorOnlySession(true);
+    const action = makeCommitAction(p, MODERATOR_ID);
+    const r = validateAction(p, action);
+    expect(r.ok).toBe(true);
+    if (r.ok) {
+      expect(r.events).toHaveLength(1);
+      const ev = r.events[0]!;
+      expect(ev.kind).toBe('commit');
+      if (ev.kind === 'commit' && ev.payload.target === 'facet') {
+        expect(ev.payload.entity_kind).toBe('node');
+        expect(ev.payload.entity_id).toBe(NODE_ID_1);
+        expect(ev.payload.facet).toBe('classification');
+        expect(ev.payload.committed_by).toBe(MODERATOR_ID);
+      } else {
+        expect.fail('expected facet-keyed commit emission for classify-node');
+      }
+    }
+  });
+
+  it('still rejects a facet-keyed commit when the empty-set is NOT solo (solo: false safety pin)', () => {
+    const p = seedModeratorOnlySession(false);
+    const action = makeCommitAction(p, MODERATOR_ID);
+    const r = validateAction(p, action);
+    expect(r.ok).toBe(false);
+    if (!r.ok) {
+      expect(r.reason).toBe('unanimous-agree-required');
+    }
+  });
+
+  it('accepts a structural (decompose) commit from the lone moderator with no debater votes (solo: true)', () => {
+    const p = seedModeratorOnlySession(true);
+    seedStructuralParent(p, NODE_ID_STRUCT, 'Parent to decompose (solo).');
+    applyComponentCreate(p, COMPONENT_NODE_ID_1, 'Component one.');
+    applyComponentCreate(p, COMPONENT_NODE_ID_2, 'Component two.');
+    applyEvent(p, {
+      ...makeEvent(nextSequence(p), 'proposal', MODERATOR_ID, T3, {
+        proposal: {
+          kind: 'decompose',
+          parent_node_id: NODE_ID_STRUCT,
+          components: [
+            { wording: 'Component one.', classification: 'fact', node_id: COMPONENT_NODE_ID_1 },
+            { wording: 'Component two.', classification: 'value', node_id: COMPONENT_NODE_ID_2 },
+          ],
+        },
+      }),
+      id: PROPOSAL_ID_STRUCT,
+    });
+    // No votes — the empty non-moderator set is vacuously satisfied.
+    const action = makeCommitAction(p, MODERATOR_ID, PROPOSAL_ID_STRUCT);
+    const r = validateAction(p, action);
+    expect(r.ok).toBe(true);
+    if (r.ok) {
+      const ev = r.events[r.events.length - 1]!;
+      expect(ev.kind).toBe('commit');
+      if (ev.kind === 'commit' && ev.payload.target === 'proposal') {
+        expect(ev.payload.proposal_id).toBe(PROPOSAL_ID_STRUCT);
+      }
+    }
+  });
+
+  it('still rejects a structural (decompose) commit when the empty-set is NOT solo (solo: false safety pin)', () => {
+    const p = seedModeratorOnlySession(false);
+    seedStructuralParent(p, NODE_ID_STRUCT, 'Parent to decompose (non-solo).');
+    applyComponentCreate(p, COMPONENT_NODE_ID_1, 'Component one.');
+    applyComponentCreate(p, COMPONENT_NODE_ID_2, 'Component two.');
+    applyEvent(p, {
+      ...makeEvent(nextSequence(p), 'proposal', MODERATOR_ID, T3, {
+        proposal: {
+          kind: 'decompose',
+          parent_node_id: NODE_ID_STRUCT,
+          components: [
+            { wording: 'Component one.', classification: 'fact', node_id: COMPONENT_NODE_ID_1 },
+            { wording: 'Component two.', classification: 'value', node_id: COMPONENT_NODE_ID_2 },
+          ],
+        },
+      }),
+      id: PROPOSAL_ID_STRUCT,
+    });
+    const action = makeCommitAction(p, MODERATOR_ID, PROPOSAL_ID_STRUCT);
+    const r = validateAction(p, action);
+    expect(r.ok).toBe(false);
+    if (!r.ok) {
+      expect(r.reason).toBe('unanimous-agree-required');
+    }
+  });
+});
+
+// ---------------------------------------------------------------
 // ADR 0030 §2 + §9 — `target`-discriminated commit emission.
 //
 // The handler emits `target: 'facet'` for the four facet-valued sub-

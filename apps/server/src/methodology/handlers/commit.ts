@@ -223,11 +223,19 @@ function checkUnanimousAgreeFacet(
   // (`apps/moderator/src/graph/proposalFacets.ts`, Decision §1.a).
   const current = projection.currentParticipants().filter((p) => p.role !== 'moderator');
   if (current.length === 0) {
-    // No current non-moderator participants — the agreement rule has
-    // nothing to satisfy from voters. A session with only a moderator
-    // (no debaters) has no per-participant agreement to record; reject
-    // with the unanimity reason so the moderator sees a typed signal
-    // rather than committing into a vacuum.
+    // No current non-moderator participants. Per ADR 0049
+    // (`sp_agreement_satisfied`): for a **solo** session the empty
+    // non-moderator set is *vacuously satisfied* — there is no debater
+    // whose vote the unanimity predicate could wait on, so the lone
+    // moderator's commit lands. This is satisfied-by-construction, not
+    // a bypass: the same predicate is evaluated and passes for a party
+    // of one. Gated strictly on `projection.solo` (a flag, not a role)
+    // so a non-solo session with no debaters joined yet still rejects —
+    // that vacuum-rejection is the correct safety signal for a
+    // degenerate live session.
+    if (projection.solo) {
+      return null;
+    }
     return {
       ok: false,
       reason: 'unanimous-agree-required',
@@ -298,6 +306,15 @@ function checkUnanimousAgreeStructural(
   // kinds + the client's `deriveCurrentParticipants` predicate).
   const current = projection.currentParticipants().filter((p) => p.role !== 'moderator');
   if (current.length === 0) {
+    // Solo session: the empty non-moderator set is vacuously satisfied
+    // (ADR 0049 / `sp_agreement_satisfied`) — same reasoning as the
+    // facet-keyed arm above, applied to the structural sub-kinds
+    // (decompose, axiom-mark, meta-move, …) so a solo prep flow can
+    // commit structural changes from the lone moderator alone. Gated on
+    // `projection.solo`; a non-solo zero-debater session still rejects.
+    if (projection.solo) {
+      return null;
+    }
     return {
       ok: false,
       reason: 'unanimous-agree-required',

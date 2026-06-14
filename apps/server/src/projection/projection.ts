@@ -207,6 +207,18 @@ export class Projection {
   // event.
   #currentMode: SessionMode = 'lobby';
 
+  // Per ADR 0049 / `sp_session_solo_flag` — whether this is a solo
+  // (party-of-one) session. Defaults `false` on construction so the
+  // field reads honestly for a fresh projection (or one rebuilt from an
+  // event log whose `session-created` predates the flag); set by the
+  // projector's `session-created` arm from `payload.solo`. Read by the
+  // commit gate (`checkUnanimousAgreeFacet`/`checkUnanimousAgreeStructural`)
+  // and the facet-status derivation (`deriveFacetStatusFromState` rule 7)
+  // to make a one-person session's agreement satisfied-by-construction —
+  // the write-side and read-side compute the same `solo`-gated predicate
+  // by construction. Mirrors `sessionState`/`currentMode` exactly.
+  #solo = false;
+
   // The sequence of the most recently applied event. `0` means
   // "no events yet"; the first valid event is sequence 1. The
   // `project_incrementally` task owns the contract around this
@@ -232,6 +244,14 @@ export class Projection {
 
   setCurrentMode(mode: SessionMode): void {
     this.#currentMode = mode;
+  }
+
+  get solo(): boolean {
+    return this.#solo;
+  }
+
+  setSolo(solo: boolean): void {
+    this.#solo = solo;
   }
 
   get lastAppliedSequence(): number {

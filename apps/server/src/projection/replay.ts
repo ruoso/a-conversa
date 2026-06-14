@@ -64,6 +64,7 @@ import type {
   ParticipantLeftPayload,
   ProposalEnvelopePayload,
   ProposalPayload,
+  SessionCreatedPayload,
   SessionEndedPayload,
   SessionModeChangedPayload,
   SnapshotCreatedPayload,
@@ -114,13 +115,22 @@ export class OutOfOrderEventError extends Error {
 // handler sees the concrete payload type.
 // ---------------------------------------------------------------
 
-function handleSessionCreated(projection: Projection, changes: ProjectionChange[]): void {
+function handleSessionCreated(
+  projection: Projection,
+  payload: SessionCreatedPayload,
+  changes: ProjectionChange[],
+): void {
   // Session metadata only. The projection already knows its
   // sessionId; this event marks the log start. Re-affirm `open`
   // state defensively (the field defaults to `'open'` on
   // construction; setting it explicitly costs nothing and reads
   // honestly).
   projection.setSessionState('open');
+  // Per ADR 0049 / `sp_agreement_satisfied` — capture the solo flag
+  // from the first event of the log so the commit gate and the
+  // facet-status derivation can read `projection.solo` identically on
+  // the live wire and under replay.
+  projection.setSolo(payload.solo);
   changes.push({ kind: 'session-state-changed', state: 'open' });
 }
 
@@ -1445,7 +1455,7 @@ export function applyEvent(projection: Projection, event: Event): ProjectionChan
   try {
     switch (event.kind) {
       case 'session-created':
-        handleSessionCreated(projection, changes);
+        handleSessionCreated(projection, event.payload, changes);
         break;
       case 'session-ended':
         handleSessionEnded(projection, event.payload, changes);

@@ -199,6 +199,88 @@ function resetSeq(): void {
   voteSeq = 7;
 }
 
+// Seed a moderator-only session (no debaters), one node, and —
+// when `withProposal` — a pending `classify-node` candidate. `solo`
+// selects the session-created flag under test. Mirrors the write-side
+// `seedModeratorOnlySession` in commit.test.ts.
+function seedSoloSession(
+  solo: boolean,
+  withProposal: boolean,
+): ReturnType<typeof createEmptyProjection> {
+  const projection = createEmptyProjection(SESSION_ID);
+  applyEvent(
+    projection,
+    makeEvent(1, 'session-created', HOST_ID, T0, {
+      host_user_id: HOST_ID,
+      privacy: 'public',
+      solo,
+      topic: 't',
+      created_at: T0,
+    }),
+  );
+  applyEvent(
+    projection,
+    makeEvent(2, 'participant-joined', MODERATOR_ID, T1, {
+      user_id: MODERATOR_ID,
+      role: 'moderator',
+      screen_name: 'M',
+      joined_at: T1,
+    }),
+  );
+  applyEvent(
+    projection,
+    makeEvent(3, 'node-created', MODERATOR_ID, T2, {
+      node_id: NODE_ID_1,
+      wording: 'A solo statement.',
+      created_by: MODERATOR_ID,
+      created_at: T2,
+    }),
+  );
+  if (withProposal) {
+    applyEvent(projection, {
+      ...makeEvent(4, 'proposal', MODERATOR_ID, T3, {
+        proposal: { kind: 'classify-node', node_id: NODE_ID_1, classification: 'fact' },
+      }),
+      id: PROPOSAL_ID_1,
+    });
+  }
+  return projection;
+}
+
+// ---------------------------------------------------------------
+// Solo session (party-of-one) — agreement satisfied-by-construction.
+//
+// Per ADR 0049 / `sp_agreement_satisfied`: for a solo session the
+// empty non-moderator set is vacuously satisfied, so a facet with a
+// candidate derives `'agreed'` from the lone participant's proposal
+// alone — matching the write-side commit gate. Rule 2 still wins when
+// no candidate is present (`'awaiting-proposal'`), and the bend is
+// gated strictly on `projection.solo`: a non-solo empty-set facet
+// still derives `'proposed'`.
+// ---------------------------------------------------------------
+
+describe('deriveFacetStatus — solo session agreement (party-of-one)', () => {
+  it('solo empty-set with a candidate derives agreed', () => {
+    resetSeq();
+    const projection = seedSoloSession(true, true);
+    expect(deriveFacetStatus(projection, 'node', NODE_ID_1, 'classification')).toBe('agreed');
+  });
+
+  it('solo empty-set with NO candidate derives awaiting-proposal (rule 2 still wins)', () => {
+    resetSeq();
+    const projection = seedSoloSession(true, false);
+    expect(deriveFacetStatus(projection, 'node', NODE_ID_1, 'classification')).toBe(
+      'awaiting-proposal',
+    );
+  });
+
+  it('non-solo empty-set with a candidate still derives proposed (safety pin)', () => {
+    resetSeq();
+    const projection = seedSoloSession(false, true);
+    expect(deriveFacetStatus(projection, 'node', NODE_ID_1, 'classification')).toBe('proposed');
+  });
+});
+
 // ---------------------------------------------------------------
 // Empty / unvoted.
 // ---------------------------------------------------------------

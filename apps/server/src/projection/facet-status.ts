@@ -234,9 +234,24 @@ export function deriveFacetStatusFromState(
   // Rule 7: every current participant has voted agree → agreed.
   // Requires at least one current participant (an empty-session facet
   // stays `'proposed'`).
+  //
+  // Solo corollary (ADR 0049 / `sp_agreement_satisfied`): for a
+  // **solo** session the empty non-moderator set is vacuously
+  // satisfied, so a facet with a candidate value derives `'agreed'`
+  // from the lone participant's proposal alone — mirroring the
+  // write-side commit gate so the broadcast/replay status and the gate
+  // never diverge for a solo session. Rule 2 above still wins when no
+  // candidate is present (a solo facet with no proposal is
+  // `'awaiting-proposal'`, not `'agreed'`). Gated strictly on
+  // `projection.solo`: a non-solo empty-set facet still derives
+  // `'proposed'`.
   const currentParticipantCount = currentIds.size;
   const agreeCount = currentVotes.filter((v) => v === 'agree').length;
-  if (currentParticipantCount > 0 && agreeCount === currentParticipantCount) {
+  if (currentParticipantCount === 0) {
+    if (projection.solo) {
+      return 'agreed';
+    }
+  } else if (agreeCount === currentParticipantCount) {
     return 'agreed';
   }
 

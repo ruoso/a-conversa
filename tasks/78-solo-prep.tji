@@ -38,6 +38,7 @@ task solo_prep "Solo Prep" {
   task sp_agreement_satisfied "Agreement satisfied-by-construction for solo sessions" {
     effort 1.5d
     allocate team
+    complete 100
     depends !sp_session_solo_flag
     note "Make a solo session's facets reach `agreed` from the sole host/moderator's action alone — there are no debater votes to wait on, so the commit gate is trivially satisfied and never blocks. Server + projection; the live-debate agreement rule is unchanged for non-solo sessions."
   }

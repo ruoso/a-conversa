@@ -100,6 +100,40 @@ describe('applyEvent — session-created / session-ended', () => {
     applyEvent(projection, makeEvent(2, 'session-ended', MODERATOR_ID, T1, { ended_at: T1 }));
     expect(projection.sessionState).toBe('ended');
   });
+
+  // Per ADR 0049 / `sp_agreement_satisfied`: `handleSessionCreated`
+  // captures `payload.solo` onto the projection so the commit gate and
+  // facet-status derivation can read `projection.solo` identically on
+  // the live wire and under replay.
+  it('session-created with solo:false leaves projection.solo false (the default)', () => {
+    const projection = createEmptyProjection(SESSION_ID);
+    applyEvent(
+      projection,
+      makeEvent(1, 'session-created', HOST_ID, T0, {
+        host_user_id: HOST_ID,
+        privacy: 'public',
+        solo: false,
+        topic: 'Test debate',
+        created_at: T0,
+      }),
+    );
+    expect(projection.solo).toBe(false);
+  });
+
+  it('session-created with solo:true captures projection.solo = true', () => {
+    const projection = createEmptyProjection(SESSION_ID);
+    applyEvent(
+      projection,
+      makeEvent(1, 'session-created', HOST_ID, T0, {
+        host_user_id: HOST_ID,
+        privacy: 'public',
+        solo: true,
+        topic: 'Solo prep session',
+        created_at: T0,
+      }),
+    );
+    expect(projection.solo).toBe(true);
+  });
 });
 
 describe('applyEvent — session-restarted (sl_restart_endpoint)', () => {
