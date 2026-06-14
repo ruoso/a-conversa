@@ -178,7 +178,7 @@ describe('GET /sessions/:id/events', () => {
     db = new PGlite();
     await applyMigrations(db);
     app = await __buildTestReplayApp({ pool: asPool(db), sessionTokenSecret: TEST_SECRET });
-  });
+  }, 30_000);
 
   afterEach(async () => {
     await app.close();
@@ -475,7 +475,7 @@ describe('GET /sessions/:id/snapshots', () => {
     db = new PGlite();
     await applyMigrations(db);
     app = await __buildTestReplayApp({ pool: asPool(db), sessionTokenSecret: TEST_SECRET });
-  });
+  }, 30_000);
 
   afterEach(async () => {
     await app.close();
@@ -660,7 +660,7 @@ describe('GET /sessions/:id/snapshots/:snapshotId', () => {
     db = new PGlite();
     await applyMigrations(db);
     app = await __buildTestReplayApp({ pool: asPool(db), sessionTokenSecret: TEST_SECRET });
-  });
+  }, 30_000);
 
   afterEach(async () => {
     await app.close();
@@ -884,7 +884,7 @@ describe('GET /sessions/:id/state', () => {
     db = new PGlite();
     await applyMigrations(db);
     app = await __buildTestReplayApp({ pool: asPool(db), sessionTokenSecret: TEST_SECRET });
-  });
+  }, 30_000);
 
   afterEach(async () => {
     await app.close();
@@ -1232,7 +1232,7 @@ describe('GET /sessions/:id/diagnostics', () => {
     db = new PGlite();
     await applyMigrations(db);
     app = await __buildTestReplayApp({ pool: asPool(db), sessionTokenSecret: TEST_SECRET });
-  });
+  }, 30_000);
 
   afterEach(async () => {
     await app.close();

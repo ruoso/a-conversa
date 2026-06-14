@@ -62,6 +62,7 @@ task solo_prep "Solo Prep" {
   task sp_mod_solo_ui "Moderator console solo treatment" {
     effort 1d
     allocate team
+    complete 100
     depends !sp_agreement_satisfied, !sp_operator_position_acts, !sp_create_toggle
     note "On the /m console for a solo session: render the per-facet vote / commit affordances as visible-but-pre-satisfied (trivially green, never blocking) and expose the position acts (axiom-mark, substance) to the operator. Same localization + axe requirements."
   }

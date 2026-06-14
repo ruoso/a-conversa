@@ -40,6 +40,8 @@ import type { Event } from '@a-conversa/shared-types';
 import {
   AxiomMarkSubmenu,
   derivePartipantScreenNames,
+  deriveModerator,
+  deriveSessionSolo,
   resolveAxiomMarkErrorMessage,
 } from './AxiomMarkSubmenu';
 import {
@@ -119,6 +121,24 @@ function joinedEvent(opts: {
       role: opts.role,
       screen_name: opts.screenName,
       joined_at: '2026-05-16T00:00:00.000Z',
+    },
+    createdAt: '2026-05-16T00:00:00.000Z',
+  } as unknown as Event;
+}
+
+function sessionCreatedEvent(solo: boolean, sequence: number): Event {
+  return {
+    id: `00000000-0000-4000-8000-${(0x8000 + sequence).toString(16).padStart(12, '0')}`,
+    sessionId: SESSION_ID,
+    sequence,
+    kind: 'session-created',
+    actor: MODERATOR_ID,
+    payload: {
+      host_user_id: MODERATOR_ID,
+      privacy: 'private',
+      solo,
+      topic: 'solo prep topic',
+      created_at: '2026-05-16T00:00:00.000Z',
     },
     createdAt: '2026-05-16T00:00:00.000Z',
   } as unknown as Event;
@@ -535,6 +555,143 @@ describe('AxiomMarkSubmenu — locale parity (header, empty, notSelf × en-US / 
       expect(screen.getByTestId('axiom-mark-submenu-error').textContent).toBe(notSelf);
     });
   }
+});
+
+describe('deriveSessionSolo — walker semantics', () => {
+  it('returns false on an empty events array', () => {
+    expect(deriveSessionSolo([])).toBe(false);
+  });
+
+  it('returns true when session-created.solo is true', () => {
+    expect(deriveSessionSolo([sessionCreatedEvent(true, 0)])).toBe(true);
+  });
+
+  it('returns false when session-created.solo is false', () => {
+    expect(deriveSessionSolo([sessionCreatedEvent(false, 0)])).toBe(false);
+  });
+
+  it('returns false when no session-created event is present', () => {
+    const events: Event[] = [
+      joinedEvent({ userId: ALICE_ID, role: 'debater-A', screenName: 'alice', sequence: 1 }),
+    ];
+    expect(deriveSessionSolo(events)).toBe(false);
+  });
+});
+
+describe('deriveModerator — walker semantics', () => {
+  it('returns null when no moderator has joined', () => {
+    const events: Event[] = [
+      joinedEvent({ userId: ALICE_ID, role: 'debater-A', screenName: 'alice', sequence: 1 }),
+    ];
+    expect(deriveModerator(events)).toBeNull();
+  });
+
+  it('returns the moderator user id + screen name', () => {
+    const events: Event[] = [
+      joinedEvent({ userId: MODERATOR_ID, role: 'moderator', screenName: 'mod', sequence: 1 }),
+      joinedEvent({ userId: ALICE_ID, role: 'debater-A', screenName: 'alice', sequence: 2 }),
+    ];
+    expect(deriveModerator(events)).toEqual({ userId: MODERATOR_ID, screenName: 'mod' });
+  });
+});
+
+describe('AxiomMarkSubmenu — solo self-target (ADR 0049 / sp_mod_solo_ui)', () => {
+  it('offers the lone operator as a selectable target in a solo session', () => {
+    // session-created.solo === true plus the operator's own moderator
+    // participant-joined, and NO debaters. The submenu must offer the
+    // operator (self) as the axiom-mark target rather than the empty
+    // state — Decision R0.D3.
+    const events: Event[] = [
+      sessionCreatedEvent(true, 0),
+      joinedEvent({ userId: MODERATOR_ID, role: 'moderator', screenName: 'mod', sequence: 1 }),
+    ];
+    render(
+      wrap(
+        <AxiomMarkSubmenu
+          nodeId={NODE_ID}
+          x={100}
+          y={200}
+          events={events}
+          onClose={() => undefined}
+          hookOverride={makeHookOverride()}
+        />,
+      ),
+    );
+    expect(screen.queryByTestId('axiom-mark-submenu-empty')).toBeNull();
+    const selfBtn = screen.getByTestId(`axiom-mark-submenu-participant-${MODERATOR_ID}`);
+    expect(selfBtn.textContent).toBe('mod');
+  });
+
+  it('clicking the self-target dispatches markAxiom naming the operator', () => {
+    const markAxiom = vi.fn(() => Promise.resolve());
+    const events: Event[] = [
+      sessionCreatedEvent(true, 0),
+      joinedEvent({ userId: MODERATOR_ID, role: 'moderator', screenName: 'mod', sequence: 1 }),
+    ];
+    render(
+      wrap(
+        <AxiomMarkSubmenu
+          nodeId={NODE_ID}
+          x={100}
+          y={200}
+          events={events}
+          onClose={() => undefined}
+          hookOverride={makeHookOverride({ markAxiom })}
+        />,
+      ),
+    );
+    fireEvent.click(screen.getByTestId(`axiom-mark-submenu-participant-${MODERATOR_ID}`));
+    expect(markAxiom).toHaveBeenCalledTimes(1);
+    expect(markAxiom).toHaveBeenCalledWith(MODERATOR_ID);
+  });
+
+  it('in a NON-solo session the moderator is never offered as a target', () => {
+    // Same moderator + a debater, but solo === false. The moderator must
+    // NOT appear; only the non-moderator participant is listed — the
+    // multi-participant path is unchanged.
+    const events: Event[] = [
+      sessionCreatedEvent(false, 0),
+      joinedEvent({ userId: MODERATOR_ID, role: 'moderator', screenName: 'mod', sequence: 1 }),
+      joinedEvent({ userId: ALICE_ID, role: 'debater-A', screenName: 'alice', sequence: 2 }),
+    ];
+    render(
+      wrap(
+        <AxiomMarkSubmenu
+          nodeId={NODE_ID}
+          x={100}
+          y={200}
+          events={events}
+          onClose={() => undefined}
+          hookOverride={makeHookOverride()}
+        />,
+      ),
+    );
+    expect(screen.queryByTestId(`axiom-mark-submenu-participant-${MODERATOR_ID}`)).toBeNull();
+    expect(screen.getByTestId(`axiom-mark-submenu-participant-${ALICE_ID}`)).not.toBeNull();
+  });
+
+  it('a non-solo session with only the moderator still shows the empty state', () => {
+    // No solo flag, only the moderator joined: the submenu must show the
+    // empty state (no self-target leakage into the live-debate path).
+    const events: Event[] = [
+      sessionCreatedEvent(false, 0),
+      joinedEvent({ userId: MODERATOR_ID, role: 'moderator', screenName: 'mod', sequence: 1 }),
+    ];
+    render(
+      wrap(
+        <AxiomMarkSubmenu
+          nodeId={NODE_ID}
+          x={100}
+          y={200}
+          events={events}
+          onClose={() => undefined}
+          hookOverride={makeHookOverride()}
+        />,
+      ),
+    );
+    expect(screen.queryByTestId('axiom-mark-submenu-empty')).not.toBeNull();
+    expect(screen.queryByTestId(`axiom-mark-submenu-participant-${MODERATOR_ID}`)).toBeNull();
+  });
 });
 
 describe('AxiomMarkSubmenu — sort order', () => {

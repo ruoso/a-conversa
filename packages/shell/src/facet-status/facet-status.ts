@@ -290,6 +290,14 @@ export function computeFacetStatuses(events: readonly Event[]): FacetStatusIndex
   //     them back to facets via this).
   //   - Per-entity per-facet `InternalFacetState`s.
   const currentParticipants = new Set<string>();
+  // Whether this is a solo-prep session (party-of-one). Captured from the
+  // replayed `session-created` event's `solo` flag (ADR 0049 /
+  // `sp_session_solo_flag`). Drives the Rule 7 solo corollary in `derive`
+  // so the client mirror matches the server projection's solo branch
+  // (`apps/server/src/projection/facet-status.ts`). Read from the event
+  // log itself, not a prop chain — exactly what the server projects from
+  // (`sp_mod_solo_ui` Decision R0.D2).
+  let solo = false;
   // `priorHasCandidate` snapshots the facet's `hasCandidate` at proposal
   // time so a later `proposal-withdrawn` can restore the pre-proposal
   // empty/candidate state (see the `proposal-withdrawn` arm below).
@@ -624,11 +632,21 @@ export function computeFacetStatuses(events: readonly Event[]): FacetStatusIndex
       }
       continue;
     }
-    // Other event kinds (annotation-created, session-created,
-    // session-ended, entity-included, snapshot-created, ...) do not
-    // affect facet status directly. The facet status is purely a
-    // function of proposals + votes + commits + meta-disagreement marks
-    // (+ `proposal-withdrawn` clearing an in-flight candidate above).
+    if (event.kind === 'session-created') {
+      // Capture the solo-prep flag from the replayed event log. In a
+      // solo session the empty non-moderator set is vacuously
+      // agreement-satisfied, so `derive`'s Rule 7 solo corollary lets a
+      // facet with a candidate reach `'agreed'` from the lone operator's
+      // proposal alone (ADR 0049 / `sp_agreement_satisfied`). This is the
+      // only effect `session-created` has on facet status.
+      solo = event.payload.solo === true;
+      continue;
+    }
+    // Other event kinds (annotation-created, session-ended,
+    // entity-included, snapshot-created, ...) do not affect facet status
+    // directly. The facet status is purely a function of proposals +
+    // votes + commits + meta-disagreement marks (+ `proposal-withdrawn`
+    // clearing an in-flight candidate above) and the `solo` flag (above).
   }
 
   // Step 2: run the derivation rules on each accumulated state.
@@ -636,7 +654,7 @@ export function computeFacetStatuses(events: readonly Event[]): FacetStatusIndex
   for (const [entityId, perEntity] of nodeStates) {
     const out: Partial<Record<FacetName, FacetStatus>> = {};
     for (const [facet, state] of perEntity) {
-      out[facet] = derive(state, currentParticipants);
+      out[facet] = derive(state, currentParticipants, solo);
     }
     nodes.set(entityId, out);
   }
@@ -644,7 +662,7 @@ export function computeFacetStatuses(events: readonly Event[]): FacetStatusIndex
   for (const [entityId, perEntity] of edgeStates) {
     const out: Partial<Record<FacetName, FacetStatus>> = {};
     for (const [facet, state] of perEntity) {
-      out[facet] = derive(state, currentParticipants);
+      out[facet] = derive(state, currentParticipants, solo);
     }
     edges.set(entityId, out);
   }
@@ -654,7 +672,7 @@ export function computeFacetStatuses(events: readonly Event[]): FacetStatusIndex
   // per `checkUnanimousAgreeStructural`) rolls up to `committed`.
   const annotations = new Map<string, Partial<Record<FacetName, FacetStatus>>>();
   for (const [annotationId, state] of annotationStates) {
-    annotations.set(annotationId, { substance: derive(state, currentParticipants) });
+    annotations.set(annotationId, { substance: derive(state, currentParticipants, solo) });
   }
 
   return { nodes, edges, annotations };
@@ -662,10 +680,15 @@ export function computeFacetStatuses(events: readonly Event[]): FacetStatusIndex
 
 /**
  * Apply the eight derivation rules to a single `InternalFacetState`,
- * given the current participants set. Mirrors
- * `deriveFacetStatus` in `apps/server/src/projection/facet-status.ts`.
+ * given the current participants set and the session's `solo` flag.
+ * Mirrors `deriveFacetStatus` in
+ * `apps/server/src/projection/facet-status.ts`.
  */
-function derive(state: InternalFacetState, currentParticipants: Set<string>): FacetStatus {
+function derive(
+  state: InternalFacetState,
+  currentParticipants: Set<string>,
+  solo: boolean,
+): FacetStatus {
   // Rule 1: meta-disagreement short-circuits.
   if (state.metaDisagreement) {
     return 'meta-disagreement';
@@ -715,11 +738,27 @@ function derive(state: InternalFacetState, currentParticipants: Set<string>): Fa
   }
 
   // Rule 7: every current participant voted agree → agreed. Requires at
-  // least one current participant (an empty-session facet stays
+  // least one current participant (a non-solo empty-session facet stays
   // 'proposed').
+  //
+  // Solo corollary (ADR 0049 / `sp_agreement_satisfied`): for a **solo**
+  // session the empty non-moderator set is vacuously satisfied, so a
+  // facet with a candidate value derives `'agreed'` from the lone
+  // operator's proposal alone — mirroring the server projection
+  // (`apps/server/src/projection/facet-status.ts:248-256`) and the
+  // write-side commit gate so the client console and the server never
+  // diverge for a solo session. Rule 2 above already returned
+  // `'awaiting-proposal'` when no candidate is present, so a solo facet
+  // with no proposal never reaches here. Gated strictly on `solo`: a
+  // non-solo empty-set facet still falls through to Rule 8
+  // (`'proposed'`).
   const currentParticipantCount = currentParticipants.size;
   const agreeCount = currentVotes.filter((v) => v === 'agree').length;
-  if (currentParticipantCount > 0 && agreeCount === currentParticipantCount) {
+  if (currentParticipantCount === 0) {
+    if (solo) {
+      return 'agreed';
+    }
+  } else if (agreeCount === currentParticipantCount) {
     return 'agreed';
   }
 

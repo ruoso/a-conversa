@@ -13,6 +13,15 @@
 // Click fires the hook's `markAxiom(participantId)` callback then
 // closes both the submenu and the parent menu.
 //
+// **Solo-prep self-target (ADR 0049 / `sp_mod_solo_ui`).** In a solo
+// session (`session-created.solo === true`, read off the event log via
+// `deriveSessionSolo`) the non-moderator set is empty, so the lone
+// operator is offered as the axiom-mark self-target: the operator is the
+// sole position-holder and the server's propose validator accepts a
+// moderator-requester axiom-mark under `projection.solo`. Strictly gated
+// on `solo` — a non-solo submenu lists only non-moderator participants
+// and never the moderator.
+//
 // **Sibling, not nested (Decision §2).** The submenu does NOT live
 // inside `<GraphContextMenu>`'s `items` array — that component is
 // intentionally a thin flat-list presentation layer. The canvas
@@ -72,6 +81,49 @@ export function derivePartipantScreenNames(events: readonly Event[]): Map<string
     }
   }
   return out;
+}
+
+/**
+ * Walk the session's event log and report whether this is a solo-prep
+ * session, reading the `solo` flag off the replayed `session-created`
+ * event (ADR 0049 / `sp_session_solo_flag`). Mirrors the
+ * `derivePartipantScreenNames` / `deriveCurrentParticipants` posture —
+ * the console derives `solo` from the same `wsStore` event log the
+ * facet-status mirror walks, not from a separate session-response fetch
+ * (`sp_mod_solo_ui` Decision R0.D2).
+ *
+ * Exported for direct unit testing.
+ */
+export function deriveSessionSolo(events: readonly Event[]): boolean {
+  for (const event of events) {
+    if (event.kind === 'session-created') {
+      return event.payload.solo === true;
+    }
+  }
+  return false;
+}
+
+/**
+ * Walk the session's event log and return the lone operator (the
+ * moderator-role participant) as `{ userId, screenName }`, or `null` if
+ * no moderator has joined. Used only in solo mode to offer the operator
+ * as the axiom-mark self-target — the inverse of
+ * `derivePartipantScreenNames`, which excludes the moderator. A later
+ * `participant-joined` for the moderator overwrites an earlier one
+ * (a rejoin replaces the screen name).
+ *
+ * Exported for direct unit testing.
+ */
+export function deriveModerator(
+  events: readonly Event[],
+): { userId: string; screenName: string } | null {
+  let moderator: { userId: string; screenName: string } | null = null;
+  for (const event of events) {
+    if (event.kind === 'participant-joined' && event.payload.role === 'moderator') {
+      moderator = { userId: event.payload.user_id, screenName: event.payload.screen_name };
+    }
+  }
+  return moderator;
 }
 
 /**
@@ -153,6 +205,29 @@ export function AxiomMarkSubmenu(props: AxiomMarkSubmenuProps): ReactElement {
     return ids;
   }, [participantIds, screenNames]);
 
+  // Solo-prep treatment (ADR 0049 / `sp_mod_solo_ui`). In a solo session
+  // the non-moderator set is empty, so the lone operator is offered as the
+  // axiom-mark self-target — the operator is the sole position-holder and
+  // the server's propose validator accepts a moderator-requester
+  // axiom-mark under `projection.solo`. Both flags come from the same
+  // event log the submenu already walks (Decision R0.D2).
+  const solo = useMemo(() => deriveSessionSolo(events), [events]);
+  const moderator = useMemo(() => deriveModerator(events), [events]);
+
+  // The render targets: non-moderator participants (live-debate path,
+  // unchanged) plus the lone operator in solo mode. Strictly gated on
+  // `solo` — a non-solo submenu never lists the moderator (Decision R0.D3).
+  const targets = useMemo<readonly { id: string; screenName: string }[]>(() => {
+    const list = sortedParticipantIds.map((id) => ({
+      id,
+      screenName: screenNames.get(id) ?? id,
+    }));
+    if (solo && moderator !== null) {
+      list.push({ id: moderator.userId, screenName: moderator.screenName });
+    }
+    return list;
+  }, [sortedParticipantIds, screenNames, solo, moderator]);
+
   // Click-outside + Escape close-paths. Mirrors `<GraphContextMenu>`'s
   // identical pattern — both menus share the close-on-outside-click
   // behaviour the moderator expects from desktop graph editors.
@@ -189,7 +264,7 @@ export function AxiomMarkSubmenu(props: AxiomMarkSubmenuProps): ReactElement {
       >
         {t('moderator.axiomMarkAction.submenu.header')}
       </div>
-      {sortedParticipantIds.length === 0 ? (
+      {targets.length === 0 ? (
         <div
           data-testid="axiom-mark-submenu-empty"
           role="presentation"
@@ -199,8 +274,7 @@ export function AxiomMarkSubmenu(props: AxiomMarkSubmenuProps): ReactElement {
         </div>
       ) : (
         <ul role="none" className="m-0 list-none p-0">
-          {sortedParticipantIds.map((participantId) => {
-            const screenName = screenNames.get(participantId) ?? participantId;
+          {targets.map(({ id: participantId, screenName }) => {
             const label = t('moderator.axiomMarkAction.submenu.participantLabel', {
               participantName: screenName,
             });

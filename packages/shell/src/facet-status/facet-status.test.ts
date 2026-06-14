@@ -19,6 +19,9 @@
 //   (h) classify-node + mark-meta-disagreement → 'meta-disagreement'
 //   (i) a left participant's vote is excluded from the agreement count
 //   (j) empty-session facet (no current participants) stays proposed
+//   (sp1–sp5) solo session (ADR 0049): a candidate facet derives agreed
+//       from the lone proposal; non-solo stays proposed; no candidate
+//       stays awaiting-proposal; committed/edge-substance parity
 //   (k) set-node-substance proposal → substance facet
 //   (l) set-edge-substance proposal → edge substance facet
 //   (m) edit-wording.reword proposal → wording facet
@@ -94,6 +97,41 @@ function leftEvent(seq: number, userId: string): Event {
       left_at: '2026-05-28T00:01:00.000Z',
     },
     createdAt: '2026-05-28T00:01:00.000Z',
+  };
+}
+
+function sessionCreatedEvent(seq: number, solo: boolean): Event {
+  return {
+    id: envId('s', seq),
+    sessionId: SESSION,
+    sequence: seq,
+    kind: 'session-created',
+    actor: ACTOR,
+    payload: {
+      host_user_id: ACTOR,
+      privacy: 'private',
+      solo,
+      topic: 'solo prep topic',
+      created_at: '2026-05-28T00:00:00.000Z',
+    },
+    createdAt: '2026-05-28T00:00:00.000Z',
+  };
+}
+
+function nodeCreatedEvent(seq: number, nodeId: string): Event {
+  return {
+    id: envId('n', seq),
+    sessionId: SESSION,
+    sequence: seq,
+    kind: 'node-created',
+    actor: ACTOR,
+    payload: {
+      node_id: nodeId,
+      wording: 'a captured statement',
+      created_by: ACTOR,
+      created_at: '2026-05-28T00:00:00.000Z',
+    },
+    createdAt: '2026-05-28T00:00:00.000Z',
   };
 }
 
@@ -614,6 +652,75 @@ describe('computeFacetStatuses — participant filtering', () => {
     const events: Event[] = [classifyProposal(1, PROPOSAL_P, NODE_X)];
     const index = computeFacetStatuses(events);
     expect(index.nodes.get(NODE_X)?.classification).toBe('proposed');
+  });
+});
+
+describe('computeFacetStatuses — solo session (ADR 0049 / sp_agreement_satisfied mirror parity)', () => {
+  // The client mirror must match the server projection's Rule 7 solo
+  // corollary exactly (apps/server/src/projection/facet-status.ts:248-256):
+  // a solo session's empty non-moderator set is vacuously satisfied, so a
+  // facet with a candidate derives 'agreed' from the lone operator's
+  // proposal alone. Any divergence between client mirror and server
+  // projection is a bug (facet-status.ts:664-667).
+
+  it('(sp1) a solo facet with a candidate and zero non-moderator votes derives agreed', () => {
+    // session-created.solo === true, one operator classify proposal, no
+    // participants joined. On the server side the lone party-of-one's
+    // proposal is auto-satisfied; the client must mirror that → 'agreed',
+    // so the commit affordance mounts.
+    const events: Event[] = [sessionCreatedEvent(1, true), classifyProposal(2, PROPOSAL_P, NODE_X)];
+    const index = computeFacetStatuses(events);
+    expect(index.nodes.get(NODE_X)?.classification).toBe('agreed');
+  });
+
+  it('(sp2) the same log with solo === false derives proposed (non-solo unchanged)', () => {
+    // Identical log but the session is NOT solo: the empty-set facet
+    // stays 'proposed' (Rule 8), exactly as before this task — no
+    // regression to the multi-participant gate.
+    const events: Event[] = [
+      sessionCreatedEvent(1, false),
+      classifyProposal(2, PROPOSAL_P, NODE_X),
+    ];
+    const index = computeFacetStatuses(events);
+    expect(index.nodes.get(NODE_X)?.classification).toBe('proposed');
+  });
+
+  it('(sp3) a solo facet with NO candidate derives awaiting-proposal (Rule 2 still wins)', () => {
+    // A node is captured (wording facet gets a candidate inline) but no
+    // classify proposal lands. The classification facet has no candidate,
+    // so Rule 2 outranks the solo branch → 'awaiting-proposal', never
+    // 'agreed'.
+    const events: Event[] = [sessionCreatedEvent(1, true), nodeCreatedEvent(2, NODE_X)];
+    const index = computeFacetStatuses(events);
+    expect(index.nodes.get(NODE_X)?.classification).toBe('awaiting-proposal');
+    // The captured wording facet DOES have a candidate inline, so the
+    // solo branch fires for it → 'agreed'.
+    expect(index.nodes.get(NODE_X)?.wording).toBe('agreed');
+  });
+
+  it('(sp4) a solo committed facet stays committed (Rule 6 outranks the solo branch)', () => {
+    // Once the lone operator commits, Rule 6 (committed) wins over the
+    // Rule 7 solo branch — the closed-tone styling, not a re-opened
+    // 'agreed'.
+    const events: Event[] = [
+      sessionCreatedEvent(1, true),
+      classifyProposal(2, PROPOSAL_P, NODE_X),
+      commitEvent(3, PROPOSAL_P),
+    ];
+    const index = computeFacetStatuses(events);
+    expect(index.nodes.get(NODE_X)?.classification).toBe('committed');
+  });
+
+  it('(sp5) a solo edge substance facet with a candidate derives agreed', () => {
+    // The solo corollary is facet-agnostic — an edge substance proposal
+    // reaches 'agreed' the same way, so the edge substance affordance
+    // mounts on the solo console.
+    const events: Event[] = [
+      sessionCreatedEvent(1, true),
+      setEdgeSubstanceProposal(2, PROPOSAL_P, EDGE_E),
+    ];
+    const index = computeFacetStatuses(events);
+    expect(index.edges.get(EDGE_E)?.substance).toBe('agreed');
   });
 });
 
