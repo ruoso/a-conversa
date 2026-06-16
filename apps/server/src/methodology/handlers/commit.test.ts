@@ -1235,16 +1235,25 @@ describe('commit handler — structural sub-kind: annotate', () => {
     const r = validateAction(p, action);
     expect(r.ok).toBe(true);
     if (r.ok) {
-      // annotation-created precedes commit; commit envelope is last.
-      expect(r.events).toHaveLength(2);
+      // annotation-created + its paired entity-included precede commit;
+      // commit envelope is last. The entity-included{annotation} lands
+      // the `session_annotations` row that makes the annotation citable
+      // cross-session (xsession_native_edge_annotation_materialization).
+      expect(r.events).toHaveLength(3);
       expect(r.events[0]!.kind).toBe('annotation-created');
-      expect(r.events[1]!.kind).toBe('commit');
+      expect(r.events[1]!.kind).toBe('entity-included');
+      expect(r.events[2]!.kind).toBe('commit');
       const annotationEvent = r.events[0]!;
+      const inclusionEvent = r.events[1]!;
       if (annotationEvent.kind === 'annotation-created') {
         expect(annotationEvent.payload.content).toBe('Context for this node.');
         expect(annotationEvent.payload.target_node_id).toBe(NODE_ID_1);
         expect(annotationEvent.payload.target_edge_id).toBeNull();
         expect(annotationEvent.payload.kind).toBe('note');
+        if (inclusionEvent.kind === 'entity-included') {
+          expect(inclusionEvent.payload.entity_kind).toBe('annotation');
+          expect(inclusionEvent.payload.entity_id).toBe(annotationEvent.payload.annotation_id);
+        }
       }
     }
   });
@@ -1292,7 +1301,10 @@ describe('commit handler — structural sub-kind: annotate', () => {
     const r = validateAction(p, action);
     expect(r.ok).toBe(true);
     if (r.ok) {
-      expect(r.events).toHaveLength(2);
+      // annotation-created + paired entity-included precede the commit.
+      expect(r.events).toHaveLength(3);
+      expect(r.events[1]!.kind).toBe('entity-included');
+      expect(r.events[2]!.kind).toBe('commit');
       const annotationEvent = r.events[0]!;
       expect(annotationEvent.kind).toBe('annotation-created');
       if (annotationEvent.kind === 'annotation-created') {
@@ -1360,10 +1372,12 @@ describe('commit handler — structural sub-kind: meta-move', () => {
     const r = validateAction(p, action);
     expect(r.ok).toBe(true);
     if (r.ok) {
-      // annotation-created precedes commit; commit envelope is last.
-      expect(r.events).toHaveLength(2);
+      // annotation-created + paired entity-included precede commit;
+      // commit envelope is last.
+      expect(r.events).toHaveLength(3);
       expect(r.events[0]!.kind).toBe('annotation-created');
-      expect(r.events[1]!.kind).toBe('commit');
+      expect(r.events[1]!.kind).toBe('entity-included');
+      expect(r.events[2]!.kind).toBe('commit');
       const annotationEvent = r.events[0]!;
       if (annotationEvent.kind === 'annotation-created') {
         // kind is the meta_kind verbatim; content echoed; node target XOR.
@@ -1396,7 +1410,9 @@ describe('commit handler — structural sub-kind: meta-move', () => {
     const r = validateAction(p, action);
     expect(r.ok).toBe(true);
     if (r.ok) {
-      expect(r.events).toHaveLength(2);
+      expect(r.events).toHaveLength(3);
+      expect(r.events[1]!.kind).toBe('entity-included');
+      expect(r.events[2]!.kind).toBe('commit');
       const annotationEvent = r.events[0]!;
       expect(annotationEvent.kind).toBe('annotation-created');
       if (annotationEvent.kind === 'annotation-created') {

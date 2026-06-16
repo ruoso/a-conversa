@@ -248,6 +248,7 @@ task backend "Backend" {
     task xsession_native_edge_annotation_materialization "Materialize session_edges/session_annotations for natively-created edges and annotations" {
       effort 1d
       allocate team
+      complete 100
       depends !entity_inclusion_endpoint
       note "Source-of-debt: solo_prep.sp_e2e (this commit) via apps/server/src/events/materialize.ts. The node materialization seam (nodes + session_nodes on propose) was wired by sp_e2e; edge/annotation materialization (session_edges/session_annotations and their parent tables) was intentionally left as a follow-up — nothing reads those join tables for natively-created entities today, and writing session_edges before its parent edges row would FK-violate. When edge/annotation cross-session citation is needed, apply the same ON CONFLICT DO NOTHING FK-ordered pattern to edges and annotations in materializeEntityRow."
     }

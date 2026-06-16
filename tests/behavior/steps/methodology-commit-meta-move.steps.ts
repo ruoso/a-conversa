@@ -315,9 +315,10 @@ When(
     const result = this.scratch['methodologyResult'] as ValidationResult;
     assert.ok(result.ok, `expected Valid before appending, got ${JSON.stringify(result)}`);
     if (!result.ok) return;
-    // [annotation-created, commit] — append both, in order, so the
-    // round-tripped log carries the annotation ahead of the commit.
-    assert.equal(result.events.length, 2, 'expected exactly two events to append');
+    // [annotation-created, entity-included{annotation}, commit] — append
+    // all, in order, so the round-tripped log carries the annotation and
+    // its session inclusion ahead of the commit.
+    assert.equal(result.events.length, 3, 'expected exactly three events to append');
     for (const ev of result.events) {
       await insertEventRow(this, CMM_SESSION_ID, {
         id: ev.id,
@@ -387,10 +388,12 @@ Then(
     const result = this.scratch['methodologyResult'] as ValidationResult;
     assert.ok(result.ok, `expected Valid, got ${JSON.stringify(result)}`);
     if (!result.ok) return;
-    assert.equal(result.events.length, 2, 'expected [annotation-created, commit]');
+    assert.equal(result.events.length, 3, 'expected [annotation-created, entity-included, commit]');
     const annotationEvent = result.events[0]!;
-    const commitEvent = result.events[1]!;
+    const inclusionEvent = result.events[1]!;
+    const commitEvent = result.events[2]!;
     assert.equal(annotationEvent.kind, 'annotation-created');
+    assert.equal(inclusionEvent.kind, 'entity-included');
     assert.equal(commitEvent.kind, 'commit');
     if (annotationEvent.kind !== 'annotation-created') return;
     const targetId = this.scratch['cmmTargetId'] as string;

@@ -393,6 +393,35 @@ function checkUnanimousAgreeStructural(
 // distinct component claims).
 // ---------------------------------------------------------------
 
+// Pair a just-emitted `annotation-created` with its `entity-included`
+// in the committing session — the annotation analogue of the node /
+// edge inclusion pairings (ADR 0027 §1). Without this row the
+// natively-committed annotation never lands in `session_annotations`,
+// so the source-side `canReferenceAnnotation` cross-session citation
+// check can never see it.
+// Refinement:
+// tasks/refinements/backend/xsession_native_edge_annotation_materialization.md
+function buildAnnotationInclusion(
+  action: CommitAction,
+  annotationId: string,
+  emittedSoFar: number,
+): EventToAppendEnvelope<'entity-included'> {
+  return {
+    id: randomUUID(),
+    sessionId: action.sessionId,
+    sequence: action.sequence + emittedSoFar,
+    kind: 'entity-included',
+    actor: action.actor,
+    payload: {
+      entity_kind: 'annotation',
+      entity_id: annotationId,
+      included_by: action.requester,
+      included_at: action.createdAt,
+    },
+    createdAt: action.createdAt,
+  };
+}
+
 function buildStructuralEventsForCommit(
   projection: Projection,
   proposalPayload: ProposalPayload,
@@ -414,6 +443,12 @@ function buildStructuralEventsForCommit(
     // Refinement: tasks/refinements/moderator-ui/mod_annotation_context_menu.md
     // (Decision §1 wire widening).
     const targetIsEdge = proposalPayload.target_kind === 'edge';
+    // Minted once so the paired `entity-included` below references the
+    // same annotation (mirrors the propose `node-created`+`entity-
+    // included{node}` and interpretive-split `edge-created`+`entity-
+    // included{edge}` pairings — ADR 0027's *-created precedes its
+    // inclusion).
+    const annotationId = randomUUID();
     const annotationCreated: EventToAppendEnvelope<'annotation-created'> = {
       id: randomUUID(),
       sessionId: action.sessionId,
@@ -421,7 +456,7 @@ function buildStructuralEventsForCommit(
       kind: 'annotation-created',
       actor: action.actor,
       payload: {
-        annotation_id: randomUUID(),
+        annotation_id: annotationId,
         kind: proposalPayload.annotation_kind,
         content: proposalPayload.content,
         target_node_id: targetIsEdge ? null : proposalPayload.target_id,
@@ -432,6 +467,7 @@ function buildStructuralEventsForCommit(
       createdAt: action.createdAt,
     };
     events.push(annotationCreated);
+    events.push(buildAnnotationInclusion(action, annotationId, events.length));
   } else if (proposalPayload.kind === 'meta-move') {
     // A committed meta-move materializes as a visible annotation on its
     // target — exactly the way `annotate` does above. The annotation's
@@ -444,6 +480,7 @@ function buildStructuralEventsForCommit(
     // `target_id` (no annotation-of-annotation case to handle).
     // Refinement: tasks/refinements/data-and-methodology/meta_move_commit_logic.md
     const targetIsEdge = proposalPayload.target_kind === 'edge';
+    const annotationId = randomUUID();
     const annotationCreated: EventToAppendEnvelope<'annotation-created'> = {
       id: randomUUID(),
       sessionId: action.sessionId,
@@ -451,7 +488,7 @@ function buildStructuralEventsForCommit(
       kind: 'annotation-created',
       actor: action.actor,
       payload: {
-        annotation_id: randomUUID(),
+        annotation_id: annotationId,
         kind: proposalPayload.meta_kind,
         content: proposalPayload.content,
         target_node_id: targetIsEdge ? null : proposalPayload.target_id,
@@ -462,6 +499,7 @@ function buildStructuralEventsForCommit(
       createdAt: action.createdAt,
     };
     events.push(annotationCreated);
+    events.push(buildAnnotationInclusion(action, annotationId, events.length));
   } else if (proposalPayload.kind === 'interpretive-split') {
     // ADR 0046 — commit-time edge inheritance. A parent edge qualifies
     // iff the parent is its SOURCE, it is currently included and

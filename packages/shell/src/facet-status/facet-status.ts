@@ -536,12 +536,20 @@ export function computeFacetStatuses(events: readonly Event[]): FacetStatusIndex
       if (!target) {
         // A committed meta-move: route its accumulated votes onto the
         // resulting annotation's `substance` facet. The annotation is
-        // recovered from the `annotation-created` event immediately
-        // preceding this `commit` — the commit-batch adjacency the
-        // `meta_move_commit_logic` predecessor guarantees ([annotation-
-        // created, commit] in that order). Refinement Decisions §2/§3.
+        // recovered from the `annotation-created` event preceding this
+        // `commit` in the same commit batch — the adjacency the
+        // `meta_move_commit_logic` predecessor guarantees. Since
+        // `xsession_native_edge_annotation_materialization` the batch
+        // also emits a paired `entity-included{annotation}` between the
+        // `annotation-created` and the `commit` (so the annotation lands
+        // in `session_annotations`), so walk back past any
+        // `entity-included` events to recover the `annotation-created`.
         const metaState = metaMoveProposalVotes.get(event.payload.proposal_id);
-        const prev = i > 0 ? events[i - 1] : undefined;
+        let prevIdx = i - 1;
+        while (prevIdx >= 0 && events[prevIdx]!.kind === 'entity-included') {
+          prevIdx--;
+        }
+        const prev = prevIdx >= 0 ? events[prevIdx] : undefined;
         if (metaState && prev && prev.kind === 'annotation-created') {
           const annotationId = prev.payload.annotation_id;
           let substance = annotationStates.get(annotationId);

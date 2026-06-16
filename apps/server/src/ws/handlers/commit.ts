@@ -70,6 +70,7 @@ import type { Event, WsEnvelope } from '@a-conversa/shared-types';
 import type { DbPool } from '../../db.js';
 import { ApiError, rejectedToApiError } from '../../errors.js';
 import { appendSessionEvent } from '../../events/append.js';
+import { materializeEntityRow } from '../../events/materialize.js';
 import { validateEvent } from '../../events/validate.js';
 import { validateAction } from '../../methodology/engine.js';
 import type { CommitAction } from '../../methodology/types.js';
@@ -296,6 +297,15 @@ export function buildCommitHandler(
       for (const emitted of result.events) {
         validateEvent(emitted);
         appendedEvents.push(await appendSessionEvent(client, emitted));
+        // Materialize the relational index rows the cross-session
+        // reference machinery reads — see `materializeEntityRow`. Mirrors
+        // the propose handler's pattern: runs inside this transaction,
+        // after the event row, in emitted order. `annotation-created`
+        // (annotate / meta-move) and ADR-0046 interpretive-split inherited
+        // `edge-created` + `entity-included{edge}` are emitted only at
+        // commit time, so without this call a natively-committed
+        // annotation / inherited edge would never become citable.
+        await materializeEntityRow(client, emitted);
       }
 
       return eventId;

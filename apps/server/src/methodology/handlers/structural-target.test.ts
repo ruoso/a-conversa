@@ -566,13 +566,15 @@ describe('structural-target pin — annotate', () => {
     const commitResult = validateAction(p, commitAction);
     expect(commitResult.ok).toBe(true);
     if (!commitResult.ok) return;
-    // annotate emits a paired `annotation-created` + `commit` per
-    // `commit.ts`'s `buildStructuralEventsForCommit` — the commit
-    // envelope is the LAST event in the list. Per ADR 0030 §9 it must
-    // still carry `target: 'proposal'`.
-    expect(commitResult.events).toHaveLength(2);
+    // annotate emits `annotation-created` + its paired
+    // `entity-included{annotation}` + `commit` per `commit.ts`'s
+    // `buildStructuralEventsForCommit` — the commit envelope is the LAST
+    // event in the list. Per ADR 0030 §9 it must still carry
+    // `target: 'proposal'`.
+    expect(commitResult.events).toHaveLength(3);
     expect(commitResult.events[0]!.kind).toBe('annotation-created');
-    const commitEvent = commitResult.events[1]!;
+    expect(commitResult.events[1]!.kind).toBe('entity-included');
+    const commitEvent = commitResult.events[2]!;
     expect(commitEvent.kind).toBe('commit');
     if (commitEvent.kind !== 'commit') return;
     expect(commitEvent.payload.target).toBe('proposal');
@@ -607,14 +609,15 @@ describe('structural-target pin — meta-move', () => {
     expect(commitResult.ok).toBe(true);
     if (!commitResult.ok) return;
     // A committed meta-move materializes a visible annotation on its
-    // target — `commit.ts`'s `buildStructuralEventsForCommit` emits a
-    // paired `annotation-created` + `commit` (the annotation `kind` is
-    // the meta-move's `meta_kind`). The commit envelope is the LAST
-    // event in the list. Per ADR 0030 §9 it must still carry
-    // `target: 'proposal'`.
-    expect(commitResult.events).toHaveLength(2);
+    // target — `commit.ts`'s `buildStructuralEventsForCommit` emits
+    // `annotation-created` + its paired `entity-included{annotation}` +
+    // `commit` (the annotation `kind` is the meta-move's `meta_kind`).
+    // The commit envelope is the LAST event in the list. Per ADR 0030 §9
+    // it must still carry `target: 'proposal'`.
+    expect(commitResult.events).toHaveLength(3);
     expect(commitResult.events[0]!.kind).toBe('annotation-created');
-    const commitEvent = commitResult.events[1]!;
+    expect(commitResult.events[1]!.kind).toBe('entity-included');
+    const commitEvent = commitResult.events[2]!;
     expect(commitEvent.kind).toBe('commit');
     if (commitEvent.kind !== 'commit') return;
     expect(commitEvent.payload.target).toBe('proposal');
