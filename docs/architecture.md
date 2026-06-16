@@ -6,7 +6,7 @@ This document describes the engineering shape of `a-conversa` — how the data m
 
 ## Scope (v1)
 
-V1 is the **live YouTube show format**: real-time debate with one moderator, two debaters, an audience watching the broadcast, and replay available afterward. Async prep ("debaters mapping their worldview before a show") is explicitly out of scope for v1; revisit if/when prep becomes a serious use case.
+V1 is the **live YouTube show format**: real-time debate with one moderator, two debaters, an audience watching the broadcast, and replay available afterward. It also includes **Solo Prep** — a single-participant session mode in which one person maps their own side of a topic as preparation, reusing the whole session machinery via a boolean `solo` flag (see [solo-prep.md](solo-prep.md)). Promotion of a prep session into a live debate stays out of scope for v1.
 
 ## Sessions and the global graph
 
@@ -161,7 +161,7 @@ The timeline is built on the same "render at log position" primitive as the audi
 - **Do not read identity profile data.** OAuth is used purely as an authentication signal.
 - **Ask each user a screen name** during the connect flow. The screen name is the only piece of user-supplied info the platform stores.
 - **All session participants must be authenticated.** Moderator, debaters, and (for direct viewer pages) anyone joining a session in any role. The audience watching via the OBS broadcast does not authenticate against the platform — they're consuming the produced video and never touch the application.
-- **v1 role conflation: host == moderator.** The user who creates a session is the moderator, and the moderator gate is the same as the host check. The event-payload vocabulary already distinguishes `actor` from `host`, so a future task can split these roles without changing the wire format. See [`tasks/refinements/backend-hardening/host_moderator_role_note.md`](../tasks/refinements/backend-hardening/host_moderator_role_note.md).
+- **v1 role conflation: host == moderator.** The user who creates a session is the moderator, and the moderator gate is the same as the host check. The event-payload vocabulary already distinguishes `actor` from `host`, so a future task can split these roles without changing the wire format. See [`tasks/refinements/backend-hardening/host_moderator_role_note.md`](../tasks/refinements/backend-hardening/host_moderator_role_note.md). In a **Solo Prep** session (the `solo` flag is set) this conflation extends one step further: the same person is also the sole **position-holder**, so they may mark axioms and hold substance stances that the neutral-moderator rule otherwise reserves to debaters. The two semantic bends are recorded in [ADR 0049](adr/0049-solo-prep-party-of-one-agreement-and-operator-position.md); see also [solo-prep.md](solo-prep.md).
 
 This minimizes the PII surface, keeps the open-source story clean (no proprietary identity service required), and lets participants use the platform without revealing more than they want to.
 

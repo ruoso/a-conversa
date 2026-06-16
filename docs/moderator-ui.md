@@ -205,6 +205,32 @@ Per-participant vote indicators appear in **both places**: on the graph (next to
 
 The graph view is the operator's "ambient awareness" mode — they can see at a glance which facets have which vote state. The sidebar is the "focus mode" — a consolidated list for working through pending proposals one by one. Both surfaces are kept in sync.
 
+## Solo prep console
+
+In a **Solo Prep** session (the session's `solo` flag is set; see
+[solo-prep.md](solo-prep.md)) the lone host/moderator works in this same
+`/m` console — there is no separate surface. Two treatments differ, both
+driven by the `solo` flag:
+
+- **Vote/commit affordances are visible-but-pre-satisfied.** The
+  per-participant vote indicators and the per-row commit button still render
+  exactly as above, but with one participant they are **trivially green and
+  never block**: each facet reaches `agreed` the moment the operator acts.
+  This is auto-commit presented as "already agreed," not "no voting" — the
+  agreement rule is *evaluated for a party of one and passes*, not bypassed
+  (see [methodology.md § Agreement rule](methodology.md#agreement-rule) and
+  [ADR 0049](adr/0049-solo-prep-party-of-one-agreement-and-operator-position.md)).
+  On the `/m` console this surfaces via a `currentParticipantCount === 0 &&
+  solo` client `derive` branch that mounts the existing commit/substance
+  affordances and renders the vote indicators as trivially green.
+- **The operator holds the position.** Solo collapses the operator/debater
+  capability split, so the lone operator performs the debater-only acts in
+  addition to the operator acts: **axiom-marking** (F5) targets the operator
+  themselves (`participant === self`), and **substance stances**
+  (`set-node-substance` / `set-edge-substance`, F1 step 3) are theirs to
+  propose and commit. In a non-solo session the neutral-moderator rule still
+  holds and these acts stay reserved to debaters.
+
 ## Modes
 
 The capture pane carries a small **mode banner** indicating what the moderator is currently doing:

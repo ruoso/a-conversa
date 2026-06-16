@@ -86,6 +86,7 @@ task solo_prep "Solo Prep" {
   task sp_docs "DESIGN.md + docs + ADR/refinement amendment pass" {
     effort 0.5d
     allocate team
+    complete 100
     depends !sp_e2e
     note "Promote docs/solo-prep.md from planning to shipped and fold solo prep into DESIGN.md, docs/architecture.md, and docs/moderator-ui.md; amend the agreement-rule text in docs/methodology.md against the party-of-one case. Close the doc's remaining open questions as decided."
   }

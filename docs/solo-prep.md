@@ -1,18 +1,21 @@
 # Solo Prep
 
-> Status: Planning / design phase. Not yet implemented. Targeted as its
-> own milestone with a dedicated ADR for the agreement-rule bend (see
-> [Tracking](#tracking)). The design questions below are resolved; only
-> the small implementation choices in [Open questions](#open-questions)
-> remain.
+> Status: **Shipped** under milestone **M13** (`m_solo_prep`). The two
+> semantic bends — agreement satisfied-by-construction for a party of one
+> and the operator holding the position — are recorded in
+> [ADR 0049](adr/0049-solo-prep-party-of-one-agreement-and-operator-position.md).
+> The design narrative below is preserved as the record of intent; it
+> matched what shipped (see [Tracking](#tracking)). The implementation-shape
+> choices that were open during design are now closed under
+> [Open questions](#open-questions).
 
 Solo Prep is a debate session with no other participants: one person
 maps **their own side** of a topic — building, classifying, and
 stress-testing their argument graph alone, as preparation before a live
 debate (or simply as a way to think a position through). It is the first
-realization of the "map your own worldview" idea parked as out-of-scope
-for v1 in [DESIGN.md](../DESIGN.md) and
-[architecture.md](architecture.md#scope-v1).
+realization of the "map your own worldview" idea once parked as
+out-of-scope for v1 in [DESIGN.md](../DESIGN.md) and
+[architecture.md](architecture.md#scope-v1), now shipped as a session mode.
 
 The design intent is to add this mode while **reusing the existing
 session machinery wholesale**. A Solo Prep session is, mechanically, a
@@ -103,12 +106,14 @@ treatment is a prototyping detail; the principle is what's fixed.)
 
 ### Entry point: a flag on session creation
 
-A Solo Prep session is started by a **"Just me — solo prep" toggle on the
-existing New Session form** — the same creation endpoint, with a `solo`
-(mode) flag on the session row. No dedicated route and no separate
-creation flow. My Sessions can badge solo rows so they read clearly in
-the list. The flag is what drives the visible-but-pre-satisfied agreement
-treatment and the operator-holds-position capability on `/m`.
+A Solo Prep session is started by a **"Just me — solo prep" checkbox on the
+existing New Session form** — the same creation endpoint, with a boolean
+`solo` flag on the session row (immutable after creation; carried in the
+`session-created` event payload as well as the row). No dedicated route and
+no separate creation flow. My Sessions badges solo rows with a **"Solo
+prep"** badge so they read clearly in the list. The flag is what drives the
+visible-but-pre-satisfied agreement treatment and the operator-holds-position
+capability on `/m`.
 
 ## Out of scope for the first cut
 
@@ -127,9 +132,12 @@ treatment and the operator-holds-position capability on `/m`.
 
 ## Tracking
 
-Solo Prep gets **its own WBS milestone** (the next free milestone, to be
-registered in `tasks/` with refinement docs) and a **dedicated ADR**. The
-ADR records the genuine semantic decision this mode makes: that the
+Solo Prep shipped as **its own WBS milestone** — **M13** (`m_solo_prep`),
+registered in [`tasks/99-milestones.tji`](../tasks/99-milestones.tji) with
+refinement docs under `tasks/refinements/solo_prep/` — and a **dedicated
+ADR**,
+[ADR 0049](adr/0049-solo-prep-party-of-one-agreement-and-operator-position.md).
+The ADR records the genuine semantic decision this mode makes: that the
 agreement rule is satisfied-by-construction for a party of one
 (auto-commit), and that solo collapses the operator/debater capability
 split so the lone participant may mark axioms and hold substance stances.
@@ -140,13 +148,29 @@ which declined a new ADR precisely because it bent no invariant.
 
 ## Open questions
 
-Only implementation-shape choices remain; the design is settled above.
+All closed — recorded here as the resolution of the implementation-shape
+choices that were open during design.
 
-- **The `solo` flag's concrete shape** — a boolean column vs. a `mode`
-  enum on `sessions` (an enum leaves room for future modes like
-  both-sides), and the exact toggle/badge wording across the three
-  locales.
-- **Whether the audience/replay surfaces need any "solo" labeling** so a
-  viewer of a shared prep session understands it was one-person
-  worldview mapping rather than a two-sided debate.
-- **Milestone and ADR numbers** — assigned when the WBS group is opened.
+- **The `solo` flag's concrete shape** — *resolved* as a **boolean `solo`
+  column** on `sessions`, not a `mode` enum. The column is immutable after
+  creation, carried in the `session-created` event payload as well as the
+  row, and exposed on `SessionResponse` / `MySessionResponse` but
+  deliberately **not** on `PublicSessionResponse`. The creation control is a
+  **"Just me — solo prep"** checkbox (description: "Map one side of a topic
+  on your own — there's no second participant, and your decisions commit as
+  you make them."), and My Sessions rows carry a **"Solo prep"** badge —
+  both localized for en-US / pt-BR / es-419. (The single-seat boolean still
+  leaves room to add a future both-sides mode without a data migration —
+  see [ADR 0049](adr/0049-solo-prep-party-of-one-agreement-and-operator-position.md).)
+- **Whether the audience/replay surfaces need any "solo" labeling** —
+  *resolved* for v1 as **no labeling**: a shared solo session replays and is
+  watched through the existing `/a` and replay surfaces with no cosmetic
+  "solo" marker. Whether a viewer of a shared prep session should see a label
+  so they read it as one-person worldview mapping rather than a two-sided
+  debate is a human product-design judgment, **parked as a future product
+  decision** — not a WBS task (it has no agent-implementable target). See
+  [ADR 0049](adr/0049-solo-prep-party-of-one-agreement-and-operator-position.md)
+  Consequences.
+- **Milestone and ADR numbers** — *assigned*: milestone **M13**
+  (`m_solo_prep`) and
+  [ADR 0049](adr/0049-solo-prep-party-of-one-agreement-and-operator-position.md).

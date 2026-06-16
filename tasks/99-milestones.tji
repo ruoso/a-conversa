@@ -139,6 +139,7 @@ task milestones "Milestones" {
 
   task m_solo_prep "M13: Solo Prep" {
     milestone
+    complete 100
     depends !m_session_lifecycle, solo_prep, backend.cross_session_permissions.xsession_inclusion_render_loader, backend.cross_session_permissions.xsession_inclusion_edge_annotation_render_loader, backend.cross_session_permissions.xsession_native_edge_annotation_materialization, moderator_ui.mod_graph_rendering.xsession_inclusion_destination_canvas_render, moderator_ui.mod_graph_rendering.xsession_inclusion_destination_canvas_render_edge_annotation
     note "A single-participant session where one person maps their own side of a topic, alone, as preparation before a live debate. Reuses the whole session machinery (/m console, discovery, audience, replay, lifecycle) via a `solo` flag: with no debater seat the lone host/moderator is also the sole position-holder, so the agreement rule is satisfied-by-construction (auto-commit) and the operator gains the debater-only acts (axiom-mark, substance). Public prep nodes stay citable; promotion into a live debate is out of scope. Design settled in docs/solo-prep.md; gets a dedicated ADR (sp_adr) for the agreement-rule bend. Registered 2026-06-14 alongside tasks/78-solo-prep.tji. Numbering above M10 is the orchestrator priority signal — the first show does not gate this work."
   }

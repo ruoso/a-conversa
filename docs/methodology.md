@@ -8,6 +8,8 @@ This document describes the procedure participants follow during a debate: how s
 
 The foundational rule of the format: **all participants — both debaters and the moderator — must agree on every change to the graph before it lands.** No exceptions. The agreement rule is what slows the debate down; that is the point. Clarity is a function of slow.
 
+This holds for a **party of one** as well. A single-participant *solo prep* session ([solo-prep.md](solo-prep.md)) evaluates the same rule — it is not bypassed or special-cased away — and the rule is *trivially satisfied*: there is no second stance to wait on, so every change the lone participant makes is unanimously agreed the moment they act. The resulting auto-commit is the rule **passing**, not an exception to it. The semantics (and that the lone operator also holds the position) are recorded in [ADR 0049](adr/0049-solo-prep-party-of-one-agreement-and-operator-position.md).
+
 Anyone may propose any change. The moderator is the sole operator of the tool, so debaters propose verbally and the moderator commits the change once they observe agreement (see "The commit step" below).
 
 Agreement is **per-facet and per-participant**. Each facet of an entity (node wording, classification, substance; edge shape and substance; annotation content) tracks each participant's stance individually, and each facet's agreement state is keyed by the `(entity, facet)` pair — not by whichever proposal happens to be live against it. A facet advances to `agreed` only when every current participant is voting `agree` *and* the moderator commits (see "The commit step" below). The wire-level shape of facet-keyed votes / commits / meta-marks (and the distinction from structural proposals whose agreement is still proposal-keyed) is settled in [ADR 0030](adr/0030-per-facet-vote-keying-and-sequential-capture.md).
@@ -26,7 +28,7 @@ A participant may **withdraw agreement** they previously gave. An `agreed` (or `
 
 ## The change lifecycle
 
-**Every change to the graph requires agreement, regardless of what it is.** Capturing a statement, classifying a node, drawing an edge, decomposing a node, marking an axiom, drawing a `contradicts` edge — every operation runs through the same workflow. There are no special cases that bypass the agreement rule.
+**Every change to the graph requires agreement, regardless of what it is.** Capturing a statement, classifying a node, drawing an edge, decomposing a node, marking an axiom, drawing a `contradicts` edge — every operation runs through the same workflow. There are no special cases that bypass the agreement rule. (A solo-prep session's auto-commit is not such a special case: the rule is still evaluated — it is simply *satisfied by construction* for a party of one. See [ADR 0049](adr/0049-solo-prep-party-of-one-agreement-and-operator-position.md).)
 
 ### States
 
