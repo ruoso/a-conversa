@@ -57,8 +57,10 @@ import { z } from 'zod';
 import {
   eventEnvelopeSchema,
   proposalPayloadSchema,
+  statementKindSchema,
   type Event,
   type ProposalPayload,
+  type StatementKind,
 } from './events.js';
 import { MAX_SNAPSHOT_LABEL_LENGTH } from './limits.js';
 
@@ -1377,13 +1379,56 @@ export type SnapshotLabeledAckPayload = z.infer<typeof snapshotLabeledAckPayload
 // session per-connection FIFO). Cross-session ordering is NOT
 // guaranteed; subscribers care only about their own session's stream.
 
+// **Borrowed-node sidecar (cross-session citation render).** When the
+// appended event is an `entity-included` citation of a *node* borrowed
+// from another session, the canonical event carries only
+// `{ entity_kind, entity_id, included_by, included_at }` — no wording,
+// no classification (the content lives only in the global `nodes`
+// table). The moderator operate console renders client-side from the WS
+// event log, so it cannot resolve that content. `borrowedNode` is the
+// OPTIONAL resolved-content sidecar the WS egress attaches at hydration
+// time so the destination canvas can render the cited node through the
+// same `StatementNode` component native nodes use. It carries only the
+// minimal fields the renderer needs (`wording`, `kind`). The field is
+// resolved data ATTACHED TO THE FRAME, never folded into the stored
+// `event` (which stays canonical per the cross-session render-loader's
+// D1). It is absent on every non-`entity-included` frame and on native
+// (non-borrowed) inclusions, so existing clients that ignore it — and
+// existing frames that predate it — validate unchanged. Refinement:
+// tasks/refinements/moderator-ui/xsession_inclusion_destination_canvas_render.md
+// (Decision D1).
+export const eventAppliedBorrowedNodeSchema = z.object({
+  wording: z.string(),
+  kind: statementKindSchema.nullable(),
+});
+
+export type EventAppliedBorrowedNode = {
+  /** Resolved wording from the global `nodes` row. */
+  wording: string;
+  /**
+   * Classification carried by the global row / server seed — `null`
+   * when the destination has no classification for the borrowed node
+   * (the common case; the destination does not replay the source's
+   * classification commits).
+   */
+  kind: StatementKind | null;
+};
+
 export const eventAppliedPayloadSchema = z.object({
   event: eventEnvelopeSchema,
+  borrowedNode: eventAppliedBorrowedNodeSchema.optional(),
 });
 
 export type EventAppliedPayload = {
   /** The appended event — same shape `events.ts` owns. */
   event: Event;
+  /**
+   * Optional resolved content for a borrowed cross-session node cited by
+   * an `entity-included` event. Present only when `event.kind ===
+   * 'entity-included'`, `event.payload.entity_kind === 'node'`, and the
+   * id is borrowed (no native `node-created` in this session's log).
+   */
+  borrowedNode?: EventAppliedBorrowedNode;
 };
 
 // -- error payload -------------------------------------------------

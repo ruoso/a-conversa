@@ -210,3 +210,58 @@ describe('defaultStore — applyEvent entity-removed clears matching cells', () 
     );
   });
 });
+
+function makeEntityIncluded(
+  sequence: number,
+  entityKind: 'node' | 'edge' | 'annotation',
+  entityId: string,
+): Event {
+  return {
+    id: `00000000-0000-0000-0000-00000000ee${String(sequence).padStart(2, '0')}`,
+    sessionId: SESSION_ID,
+    sequence,
+    kind: 'entity-included',
+    actor: null,
+    payload: {
+      entity_kind: entityKind,
+      entity_id: entityId,
+      included_by: NODE_N1,
+      included_at: '2026-05-29T00:00:00.000Z',
+    },
+    createdAt: '2026-05-29T00:00:00.000Z',
+  } as unknown as Event;
+}
+
+describe('defaultStore — borrowedNodeContent sidecar carry (xsession_inclusion_destination_canvas_render)', () => {
+  it('records the sidecar content keyed by entity_id when an event-applied frame carries it', () => {
+    const store = createDefaultWsStore();
+    const event = makeEntityIncluded(1, 'node', NODE_N2);
+    const applied = store.getState().applyEvent(event, { wording: 'cited wording', kind: null });
+    expect(applied).toBe(true);
+    const session = store.getState().sessionState[SESSION_ID];
+    expect(session?.borrowedNodeContent.get(NODE_N2)).toEqual({
+      wording: 'cited wording',
+      kind: null,
+    });
+    // The raw event is still stored verbatim in `events`.
+    expect(session?.events).toHaveLength(1);
+    expect(session?.events[0]).toBe(event);
+  });
+
+  it('leaves borrowedNodeContent untouched for a frame without the sidecar', () => {
+    const store = createDefaultWsStore();
+    store.getState().applyEvent(makeEntityIncluded(1, 'node', NODE_N2));
+    const session = store.getState().sessionState[SESSION_ID];
+    expect(session?.borrowedNodeContent.size).toBe(0);
+    expect(session?.events).toHaveLength(1);
+  });
+
+  it('ignores a sidecar on a non-entity-included event (defensive)', () => {
+    const store = createDefaultWsStore();
+    store
+      .getState()
+      .applyEvent(makeEntityRemoved(1, 'node', NODE_N2), { wording: 'unexpected', kind: null });
+    const session = store.getState().sessionState[SESSION_ID];
+    expect(session?.borrowedNodeContent.size).toBe(0);
+  });
+});

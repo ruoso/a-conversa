@@ -15,6 +15,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   catchUpPayloadSchema,
+  eventAppliedPayloadSchema,
   parseWsEnvelope,
   parseWsEnvelopeJson,
   serializeWsEnvelope,
@@ -419,5 +420,66 @@ describe('catch-up `sinceSequence` boundary values (G-006)', () => {
     it('accepts a well-formed catch-up envelope with sinceSequence: 100', () => {
       expect(() => parseWsEnvelopeJson(catchUpEnvelopeJson('100'))).not.toThrow();
     });
+  });
+});
+
+describe('event-applied payload schema — optional borrowedNode sidecar', () => {
+  // A canonical `entity-included` event — the citation of a borrowed
+  // cross-session node. The stored event carries no wording.
+  const ACTOR = '55555555-5555-4555-8555-555555555555';
+  const ENTITY_ID = '66666666-6666-4666-8666-666666666666';
+  const entityIncludedEvent = {
+    id: MSG_ID,
+    sessionId: SESSION_ID,
+    sequence: 7,
+    kind: 'entity-included' as const,
+    actor: ACTOR,
+    payload: {
+      entity_kind: 'node' as const,
+      entity_id: ENTITY_ID,
+      included_by: ACTOR,
+      included_at: '2026-05-11T00:00:00.000Z',
+    },
+    createdAt: '2026-05-11T00:00:00.000Z',
+  };
+
+  it('parses a frame WITHOUT the borrowedNode field (additive + optional — back-compat)', () => {
+    const parsed = eventAppliedPayloadSchema.parse({ event: entityIncludedEvent });
+    expect(parsed.borrowedNode).toBeUndefined();
+    expect(parsed.event.kind).toBe('entity-included');
+  });
+
+  it('parses and round-trips a frame WITH the borrowedNode sidecar', () => {
+    const payload = {
+      event: entityIncludedEvent,
+      borrowedNode: { wording: 'a borrowed statement', kind: null },
+    };
+    const parsed = eventAppliedPayloadSchema.parse(payload);
+    expect(parsed.borrowedNode).toEqual({ wording: 'a borrowed statement', kind: null });
+    // Round-trip through the outer envelope wire form.
+    const wire = serializeWsEnvelope({ type: 'event-applied', id: REQ_ID, payload });
+    const back = parseWsEnvelopeJson(wire);
+    expect(back.type).toBe('event-applied');
+    expect((back.payload as typeof payload).borrowedNode).toEqual({
+      wording: 'a borrowed statement',
+      kind: null,
+    });
+  });
+
+  it('accepts a non-null classification on the sidecar', () => {
+    const parsed = eventAppliedPayloadSchema.parse({
+      event: entityIncludedEvent,
+      borrowedNode: { wording: 'classified', kind: 'fact' },
+    });
+    expect(parsed.borrowedNode?.kind).toBe('fact');
+  });
+
+  it('rejects a sidecar with an invalid classification value', () => {
+    expect(() =>
+      eventAppliedPayloadSchema.parse({
+        event: entityIncludedEvent,
+        borrowedNode: { wording: 'bad', kind: 'not-a-kind' },
+      }),
+    ).toThrow();
   });
 });

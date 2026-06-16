@@ -89,7 +89,12 @@ import ReactFlow, {
   type XYPosition,
 } from 'reactflow';
 import { useTranslation } from 'react-i18next';
-import type { AnnotationKind, Event, StatementKind } from '@a-conversa/shared-types';
+import type {
+  AnnotationKind,
+  Event,
+  EventAppliedBorrowedNode,
+  StatementKind,
+} from '@a-conversa/shared-types';
 
 import 'reactflow/dist/style.css';
 
@@ -185,6 +190,16 @@ const EMPTY_EVENTS: readonly Event[] = Object.freeze([]);
  * don't re-render on every poll. Refinement: `mod_diagnostic_highlighting`.
  */
 const EMPTY_ACTIVE_DIAGNOSTICS: ReadonlyMap<string, DiagnosticPayload> = new Map();
+
+/**
+ * Stable empty borrowed-node-content reference. Same `===`-stable-
+ * across-renders rationale as `EMPTY_EVENTS` — the Zustand selector
+ * returns this constant for sessions that have cited no cross-session
+ * nodes, and `projectNodes` defaults to it so every legacy call site and
+ * unit fixture is unaffected. Refinement:
+ * `xsession_inclusion_destination_canvas_render`.
+ */
+const EMPTY_BORROWED_NODE_CONTENT: ReadonlyMap<string, EventAppliedBorrowedNode> = new Map();
 
 /**
  * Selection click handlers (refinement `mod_selection`).
@@ -614,6 +629,7 @@ export function projectNodes(
   events: readonly Event[],
   highlights: DiagnosticHighlightIndex = EMPTY_DIAGNOSTIC_HIGHLIGHTS,
   facetStatusIndex: FacetStatusIndex = computeFacetStatuses(events),
+  borrowedNodes: ReadonlyMap<string, EventAppliedBorrowedNode> = EMPTY_BORROWED_NODE_CONTENT,
 ): Node<StatementNodeData>[] {
   // First pass: collect node-created events in arrival order, alongside
   // a map from node id to the array index (so we can apply later
@@ -732,6 +748,60 @@ export function projectNodes(
   // `mod_decompose_split_parent_visibility`.
   const supersededNodeIds = computeSupersededNodeIds(events);
 
+  // Shared `StatementNodeData` builder for both the native `node-created`
+  // arm and the borrowed `entity-included{node}` arm — a borrowed node
+  // renders through the SAME enrichment (annotations, facet statuses,
+  // axiom marks, votes, diagnostic highlight) as a native node, the only
+  // difference being where its `wording` / `kind` come from (the sidecar
+  // vs. the `node-created` payload). Closes over the up-front enrichment
+  // indices computed above. Refinement:
+  // `xsession_inclusion_destination_canvas_render` (requirement 5).
+  const buildStatementData = (
+    nodeId: string,
+    wording: string,
+    kind: StatementKind | null,
+  ): StatementNodeData => {
+    const annotations = annotationsByNode.get(nodeId) ?? EMPTY_ANNOTATIONS;
+    const facetStatuses = facetStatusIndex.nodes.get(nodeId) ?? EMPTY_FACET_STATUSES;
+    const axiomMarks = axiomMarksByNode.get(nodeId) ?? EMPTY_AXIOM_MARKS;
+    const pendingAxiomMarks = pendingAxiomMarksByNode.get(nodeId) ?? EMPTY_PENDING_AXIOM_MARKS;
+    // Convert the per-node `Map<FacetName, Vote[]>` returned by
+    // `projectVotesByFacet` to the `StatementNodeData.votesByFacet`
+    // partial-record shape the renderer consumes. Empty / absent → the
+    // shared `EMPTY_VOTES_BY_FACET` reference, keeping React / ReactFlow
+    // memoization stable for the no-votes common case.
+    const perNodeVotes = votesByFacetIndex.get(nodeId);
+    const votesByFacet = perNodeVotes
+      ? (Object.fromEntries(perNodeVotes) as StatementNodeData['votesByFacet'])
+      : EMPTY_VOTES_BY_FACET;
+    // Per-node diagnostic-highlight enrichment from the precomputed
+    // index. Absent ids resolve to `undefined` (the `<StatementNode>`
+    // consumer reads that as "no halo"). The field is omitted entirely
+    // when undefined so the equality check in the test suite's
+    // `toEqual({...})` calls stays clean for the no-diagnostic baseline.
+    const diagnosticHighlight = highlights.nodes.get(nodeId);
+    return diagnosticHighlight === undefined
+      ? {
+          wording,
+          kind,
+          annotations,
+          facetStatuses,
+          axiomMarks,
+          pendingAxiomMarks,
+          votesByFacet,
+        }
+      : {
+          wording,
+          kind,
+          annotations,
+          facetStatuses,
+          axiomMarks,
+          pendingAxiomMarks,
+          votesByFacet,
+          diagnosticHighlight,
+        };
+  };
+
   for (const event of events) {
     if (event.kind === 'node-created') {
       // Skip nodes retracted by a later `entity-removed` (a withdrawn
@@ -746,49 +816,7 @@ export function projectNodes(
       if (supersededNodeIds.has(event.payload.node_id)) {
         continue;
       }
-      const annotations = annotationsByNode.get(event.payload.node_id) ?? EMPTY_ANNOTATIONS;
-      const facetStatuses =
-        facetStatusIndex.nodes.get(event.payload.node_id) ?? EMPTY_FACET_STATUSES;
-      const axiomMarks = axiomMarksByNode.get(event.payload.node_id) ?? EMPTY_AXIOM_MARKS;
-      const pendingAxiomMarks =
-        pendingAxiomMarksByNode.get(event.payload.node_id) ?? EMPTY_PENDING_AXIOM_MARKS;
-      // Convert the per-node `Map<FacetName, Vote[]>` returned by
-      // `projectVotesByFacet` to the `StatementNodeData.votesByFacet`
-      // partial-record shape the renderer consumes. Empty / absent →
-      // the shared `EMPTY_VOTES_BY_FACET` reference, keeping React /
-      // ReactFlow memoization stable for the no-votes common case.
-      const perNodeVotes = votesByFacetIndex.get(event.payload.node_id);
-      const votesByFacet = perNodeVotes
-        ? (Object.fromEntries(perNodeVotes) as StatementNodeData['votesByFacet'])
-        : EMPTY_VOTES_BY_FACET;
-      // Per-node diagnostic-highlight enrichment from the precomputed
-      // index. Refinement: `mod_diagnostic_highlighting`. Absent ids
-      // resolve to `undefined` (the `<StatementNode>` consumer reads
-      // that as "no halo"). We omit the field entirely when undefined
-      // so the equality check in the test suite's `toEqual({...})`
-      // calls stays clean for the no-diagnostic baseline.
-      const diagnosticHighlight = highlights.nodes.get(event.payload.node_id);
-      const data: StatementNodeData =
-        diagnosticHighlight === undefined
-          ? {
-              wording: event.payload.wording,
-              kind: null,
-              annotations,
-              facetStatuses,
-              axiomMarks,
-              pendingAxiomMarks,
-              votesByFacet,
-            }
-          : {
-              wording: event.payload.wording,
-              kind: null,
-              annotations,
-              facetStatuses,
-              axiomMarks,
-              pendingAxiomMarks,
-              votesByFacet,
-              diagnosticHighlight,
-            };
+      const data = buildStatementData(event.payload.node_id, event.payload.wording, null);
       const node: Node<StatementNodeData> = {
         id: event.payload.node_id,
         type: STATEMENT_NODE_TYPE,
@@ -799,6 +827,47 @@ export function projectNodes(
         data,
       };
       nodeIndexById.set(event.payload.node_id, nodes.length);
+      nodes.push(node);
+      continue;
+    }
+
+    if (event.kind === 'entity-included' && event.payload.entity_kind === 'node') {
+      // A node cited (borrowed) from another public session. The
+      // canonical `entity-included` event carries no wording — the
+      // resolved content arrives via the `borrowedNodes` side map
+      // (hydrated at the WS egress, carried in the store; Decisions
+      // D1/D2). With no entry for this id (back-compat: a client / unit
+      // fixture that never received the sidecar) emit NOTHING for the
+      // event — the cited node simply stays off the canvas, exactly as
+      // today.
+      const borrowed = borrowedNodes.get(event.payload.entity_id);
+      if (borrowed === undefined) {
+        continue;
+      }
+      const nodeId = event.payload.entity_id;
+      // Honor the same canvas-level filters as native nodes — a borrowed
+      // node retracted or superseded in THIS session should not render.
+      if (removedNodeIds.has(nodeId) || supersededNodeIds.has(nodeId)) {
+        continue;
+      }
+      // A borrowed node citation that duplicates an id already emitted
+      // (native `node-created` earlier in the log, or a prior citation)
+      // is a no-op — the first emission wins, mirroring the dedup the
+      // server projection's just-in-time seed enforces.
+      if (nodeIndexById.has(nodeId)) {
+        continue;
+      }
+      // `kind` follows the sidecar (the global row / server seed, today
+      // `null`) — the destination does not replay the source's
+      // classification commits (Decision D5).
+      const data = buildStatementData(nodeId, borrowed.wording, borrowed.kind);
+      const node: Node<StatementNodeData> = {
+        id: nodeId,
+        type: STATEMENT_NODE_TYPE,
+        position: { x: 0, y: 0 },
+        data,
+      };
+      nodeIndexById.set(nodeId, nodes.length);
       nodes.push(node);
       continue;
     }
@@ -1247,6 +1316,17 @@ function GraphCanvasPaneInner(props: GraphCanvasPaneProps): ReactElement {
     (state) => state.sessionState[sessionId]?.activeDiagnostics ?? EMPTY_ACTIVE_DIAGNOSTICS,
   );
 
+  // Per-session borrowed-node-content selector — the resolved wording /
+  // kind for cross-session cited nodes, keyed by `entity_id`. Same
+  // scoping rationale as `events`; the WS store immutably swaps the
+  // per-session record when an `event-applied` frame carries the
+  // borrowed-node sidecar. `projectNodes` reads this to render a cited
+  // node through `StatementNode`. Refinement:
+  // `xsession_inclusion_destination_canvas_render`.
+  const borrowedNodeContent = useWsStore(
+    (state) => state.sessionState[sessionId]?.borrowedNodeContent ?? EMPTY_BORROWED_NODE_CONTENT,
+  );
+
   // Per-`(entityKind, entityId, facet)` server-derived facet status
   // map. Per `migrate_off_compute_facet_statuses_onto_proposal_status_broadcast`,
   // the canvas reads the broadcast-derived map and adapts it to the
@@ -1396,7 +1476,12 @@ function GraphCanvasPaneInner(props: GraphCanvasPaneProps): ReactElement {
   const [layoutRevision, setLayoutRevision] = useState<number>(0);
 
   const nodes = useMemo(() => {
-    const projected = projectNodes(events, diagnosticHighlights, facetStatusIndex);
+    const projected = projectNodes(
+      events,
+      diagnosticHighlights,
+      facetStatusIndex,
+      borrowedNodeContent,
+    );
     // ADR 0025 Amendment 2026-05-24: when at least one projected id is
     // truly new (never seen by this canvas instance — distinct from a
     // measurement-driven cache eviction, which removes an id from
@@ -1484,7 +1569,7 @@ function GraphCanvasPaneInner(props: GraphCanvasPaneProps): ReactElement {
     // `layoutRevision` is bumped by the measurement effect when an
     // evicted cache entry needs a fresh dagre pass for the measured
     // footprint. Refinement: `mod_layout_measured_dimensions`.
-  }, [events, diagnosticHighlights, edges, layoutRevision, facetStatusIndex]);
+  }, [events, diagnosticHighlights, edges, layoutRevision, facetStatusIndex, borrowedNodeContent]);
 
   // -- Tidy-up action (mod_layout_tidy_action) -----------------------
   //

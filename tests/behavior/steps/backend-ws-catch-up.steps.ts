@@ -177,6 +177,76 @@ Given(
 );
 
 // ============================================================
+// Given — seed a destination session that cited a foreign public node,
+// so the catch-up slice path can be observed hydrating the cited node's
+// borrowed content onto the `event-applied` frame.
+// ============================================================
+
+Given(
+  'a destination session for {string} with id {string} cited the foreign public node {string} with wording {string}',
+  async function (
+    this: AConversaWorld,
+    screenName: string,
+    destinationSessionId: string,
+    borrowedNodeId: string,
+    wording: string,
+  ) {
+    const userRes = (await this.db.query(`SELECT id FROM users WHERE oauth_subject = $1 LIMIT 1`, [
+      `authelia:${screenName}`,
+    ])) as { rows: Array<{ id: string }> };
+    const userId = userRes.rows[0]?.id;
+    assert.ok(userId, `no users row for screen_name "${screenName}" — Background step missing`);
+
+    // The cited node's content lives only in the global `nodes` table
+    // (what `materializeEntityRow` writes at creation) — the destination
+    // log carries no wording. This is the loader's canonical source.
+    await this.db.query(
+      `INSERT INTO nodes (id, wording, created_by, created_at) VALUES ($1, $2, $3, $4)`,
+      [borrowedNodeId, wording, userId, '2026-05-09T09:00:01.000Z'],
+    );
+
+    // Destination session: public (so the authenticated client can see +
+    // subscribe + catch up), with a session-created at seq 1 and an
+    // `entity-included(node)` citation at seq 2 (NO in-log node-created),
+    // plus the durable `session_nodes` grant. MAX(sequence) = 2.
+    await this.db.query(
+      `INSERT INTO sessions (id, host_user_id, privacy, topic, created_at)
+       VALUES ($1, $2, 'public', 'destination debate', $3)`,
+      [destinationSessionId, userId, '2026-05-09T10:00:00.000Z'],
+    );
+    const seedEvent = async (
+      sequence: number,
+      kind: string,
+      payload: Record<string, unknown>,
+    ): Promise<void> => {
+      await this.db.query(
+        `INSERT INTO session_events (session_id, sequence, kind, actor, payload)
+         VALUES ($1, $2, $3, $4, $5::jsonb)`,
+        [destinationSessionId, sequence, kind, userId, JSON.stringify(payload)],
+      );
+    };
+    await seedEvent(1, 'session-created', {
+      host_user_id: userId,
+      privacy: 'public',
+      solo: false,
+      topic: 'destination debate',
+      created_at: '2026-05-09T10:00:00Z',
+    });
+    await seedEvent(2, 'entity-included', {
+      entity_kind: 'node',
+      entity_id: borrowedNodeId,
+      included_by: userId,
+      included_at: '2026-05-09T10:00:01Z',
+    });
+    await this.db.query(
+      `INSERT INTO session_nodes (session_id, node_id, included_by, included_at)
+       VALUES ($1, $2, $3, $4)`,
+      [destinationSessionId, borrowedNodeId, userId, '2026-05-09T10:00:01Z'],
+    );
+  },
+);
+
+// ============================================================
 // Whens — send a catch-up envelope on the open client.
 // ============================================================
 
@@ -242,6 +312,40 @@ Then(
       expected,
       `expected sequences ${JSON.stringify(expected)}, got ${JSON.stringify(got)}`,
     );
+  },
+);
+
+Then(
+  'the client receives an event-applied catch-up frame for sequence {int} carrying borrowed node wording {string}',
+  async function (this: AConversaWorld, expectedSeq: number, expectedWording: string) {
+    const queue = ensureCatchUpFramesQueue(this);
+    const frame = await waitForFrame(
+      queue,
+      (parsed) =>
+        parsed.type === 'event-applied' &&
+        (parsed.payload as { event?: { sequence?: unknown } }).event?.sequence === expectedSeq,
+    );
+    assert.ok(
+      frame,
+      `did not receive event-applied frame with sequence ${String(expectedSeq)} within timeout`,
+    );
+    const payload = frame.payload as {
+      event?: { kind?: unknown };
+      borrowedNode?: { wording?: unknown; kind?: unknown };
+    };
+    assert.equal(
+      payload.event?.kind,
+      'entity-included',
+      'expected the hydrated frame to wrap the entity-included citation event',
+    );
+    assert.ok(
+      payload.borrowedNode !== undefined,
+      'expected the event-applied frame to carry a borrowedNode sidecar',
+    );
+    assert.equal(payload.borrowedNode?.wording, expectedWording);
+    // `kind` follows the global row / server seed — `null` here (the
+    // destination does not replay the source's classification commits).
+    assert.equal(payload.borrowedNode?.kind, null);
   },
 );
 

@@ -74,6 +74,7 @@ import type { DbPool } from '../../db.js';
 import { ApiError } from '../../errors.js';
 import { projectFromLog } from '../../projection/replay.js';
 import { loadBorrowedEntities } from '../../events/borrowed-entities.js';
+import { buildEventAppliedFrame } from '../broadcast/event-applied-frame.js';
 import { canSeeSession } from '../../sessions/visibility.js';
 import { emitPendingProposalStatusFrames } from '../broadcast/proposal-status.js';
 import type { WsConnectionContext } from '../connection.js';
@@ -600,22 +601,29 @@ export function buildCatchUpHandler(
       [sessionId, sinceSequence, currentMax, threshold],
     );
 
+    const sliceEvents: Event[] = sliceRes.rows.map(rowToEvent);
+    // Resolve any cross-session borrowed-node content for the slice ONCE
+    // (a single batched read of the global `nodes` table), so a replay
+    // frame for an `entity-included{node}` carries the borrowed-node
+    // sidecar the moderator client needs to render the cited node on the
+    // destination canvas. A slice that borrows nothing runs no query and
+    // returns an empty closure. Refinement:
+    // tasks/refinements/moderator-ui/xsession_inclusion_destination_canvas_render.md
+    // (Decision D1 / acceptance criterion 2).
+    const borrowed = await loadBorrowedEntities(opts.pool, sliceEvents);
+
     let count = 0;
-    for (const row of sliceRes.rows) {
-      const event = rowToEvent(row);
+    for (const event of sliceEvents) {
       // Construct the replay frame in the exact same shape the live
       // broadcast surface emits: `{ type: 'event-applied', id:
-      // <new uuid>, payload: { event } }`. The outer `id` is a
-      // freshly-minted per-frame server uuid; the `event.id` and
-      // `event.sequence` are stable. NO `inResponseTo` on the
-      // per-frame envelope — these are unsolicited from the client's
-      // local frame-of-reference; the `caught-up` ack at the end is
-      // the request-correlated frame.
-      const replay: WsEnvelope<'event-applied'> = {
-        type: 'event-applied',
-        id: randomUUID(),
-        payload: { event },
-      };
+      // <new uuid>, payload: { event } }`, sharing the same
+      // `buildEventAppliedFrame` helper so the borrowed-node sidecar is
+      // attached identically. The outer `id` is a freshly-minted
+      // per-frame server uuid; the `event.id` and `event.sequence` are
+      // stable. NO `inResponseTo` on the per-frame envelope — these are
+      // unsolicited from the client's local frame-of-reference; the
+      // `caught-up` ack at the end is the request-correlated frame.
+      const replay = buildEventAppliedFrame(event, borrowed);
       connection.socket.send(serializeWsEnvelope(replay));
       count++;
     }

@@ -226,6 +226,7 @@ import { ApiError } from '../errors.js';
 import { errorEnvelopeRef } from '../openapi.js';
 import { getDefaultPool, type DbPool } from '../db.js';
 import { appendSessionEvent } from '../events/append.js';
+import { loadBorrowedEntities } from '../events/borrowed-entities.js';
 import { validateEvent } from '../events/validate.js';
 import { canReferenceAnnotation, canReferenceEdge, canReferenceNode } from './references.js';
 import { canSeeSession, visibilityWhereFragment } from './visibility.js';
@@ -4604,9 +4605,20 @@ const sessionsRoutesPluginAsync: FastifyPluginAsync<SessionsRoutesOptions> = asy
       });
 
       // Post-commit broadcast emit (see
-      // tasks/refinements/backend/ws_event_broadcast.md).
+      // tasks/refinements/backend/ws_event_broadcast.md). For a
+      // cross-session `entity-included{node}`, resolve the borrowed-node
+      // content from the (now-committed, durable) global row and carry it
+      // on the bus event so the live `event-applied` broadcast frame
+      // carries the same borrowed-node sidecar the catch-up slice path
+      // attaches — letting an already-open destination operate console
+      // render the cited node. A non-borrowing event resolves to an empty
+      // closure (no query). Refinement:
+      // tasks/refinements/moderator-ui/xsession_inclusion_destination_canvas_render.md
+      // (Decision D1).
+      const broadcastPool = ensurePool();
       for (const evt of appendedEvents) {
-        app.wsBroadcast.emit({ event: evt });
+        const borrowed = await loadBorrowedEntities(broadcastPool, [evt]);
+        app.wsBroadcast.emit({ event: evt, borrowed });
       }
 
       return reply.code(200).send({

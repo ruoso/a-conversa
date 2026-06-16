@@ -37,6 +37,7 @@ function makeInitialSessionState(): BaseWsSessionState {
     events: [],
     pendingProposalFacetStatus: new Map(),
     activeDiagnostics: new Map(),
+    borrowedNodeContent: new Map(),
   };
 }
 
@@ -95,7 +96,7 @@ export function createDefaultWsStoreInitializer(): StateCreator<BaseWsStoreState
         return { subscriptions: next };
       }),
 
-    applyEvent: (event) => {
+    applyEvent: (event, borrowedNode) => {
       let applied = false;
       set((state) => {
         const session = ensureSession(state, event.sessionId);
@@ -132,11 +133,28 @@ export function createDefaultWsStoreInitializer(): StateCreator<BaseWsStoreState
             }
           }
         }
+        // Record the resolved borrowed-node content sidecar (cross-
+        // session `entity-included{node}` citation) keyed by the cited
+        // `entity_id`, so the moderator projector can render the borrowed
+        // node's wording. Absent on every other frame — the map passes
+        // through by reference, untouched. The raw `event` still lands in
+        // `events` verbatim below (the borrowed content is a side map,
+        // never folded into the canonical event — Decision D2).
+        let nextBorrowedNodeContent = session.borrowedNodeContent;
+        if (borrowedNode !== undefined && event.kind === 'entity-included') {
+          const payload = event.payload as { entity_kind?: string; entity_id?: string };
+          if (payload.entity_kind === 'node' && payload.entity_id !== undefined) {
+            const mutated = new Map(session.borrowedNodeContent);
+            mutated.set(payload.entity_id, borrowedNode);
+            nextBorrowedNodeContent = mutated;
+          }
+        }
         const nextSession: BaseWsSessionState = {
           ...session,
           lastAppliedSequence: event.sequence,
           events: [...session.events, event],
           pendingProposalFacetStatus: nextFacetStatus,
+          borrowedNodeContent: nextBorrowedNodeContent,
         };
         applied = true;
         return {

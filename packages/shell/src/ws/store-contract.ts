@@ -19,6 +19,7 @@ import type {
   DiagnosticPayload,
   ErrorPayload,
   Event,
+  EventAppliedBorrowedNode,
   ProposalStatusPayload,
 } from '@a-conversa/shared-types';
 
@@ -78,6 +79,20 @@ export interface BaseWsSessionState {
   activeDiagnostics: ReadonlyMap<string, DiagnosticPayload>;
   /** Latest diagnostic snapshot envelope, if any. */
   lastDiagnostic?: DiagnosticPayload;
+  /**
+   * Resolved content for cross-session nodes cited into this session,
+   * keyed by `entity_id`. Populated by `applyEvent` from the optional
+   * `borrowedNode` sidecar on an `event-applied` frame (the WS egress
+   * hydrates it from the global `nodes` row — the canonical
+   * `entity-included` event itself carries no wording). The moderator
+   * projector reads this map to render a borrowed node through the same
+   * `StatementNode` component native nodes use; the raw `entity-included`
+   * event still lands verbatim in `events`. Empty when nothing has been
+   * cited into the session. Refinement:
+   * tasks/refinements/moderator-ui/xsession_inclusion_destination_canvas_render.md
+   * (Decision D2).
+   */
+  borrowedNodeContent: ReadonlyMap<string, EventAppliedBorrowedNode>;
 }
 
 /**
@@ -114,8 +129,16 @@ export interface BaseWsStoreState {
    * Apply an `event-applied` payload's event. Idempotent — duplicates
    * (replay-vs-live overlap) are dropped silently. Returns `true` when
    * the event was actually applied, `false` when it was deduped.
+   *
+   * `borrowedNode` is the optional resolved-content sidecar from the
+   * `event-applied` frame: when present (a cross-session
+   * `entity-included{node}` citation), the event's `entity_id` →
+   * `borrowedNode` mapping is recorded in `borrowedNodeContent` so the
+   * projector can render the borrowed node's wording. Absent for every
+   * other frame, leaving the map untouched. The raw `event` is stored in
+   * `events` verbatim either way.
    */
-  applyEvent: (event: Event) => boolean;
+  applyEvent: (event: Event, borrowedNode?: EventAppliedBorrowedNode) => boolean;
   /** Replace per-session state from a `snapshot-state` payload. */
   applySnapshot: (sessionId: string, sequence: number) => void;
   /** Record a `proposal-status` envelope. */

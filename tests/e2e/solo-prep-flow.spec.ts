@@ -403,5 +403,27 @@ test.describe('Solo-prep capstone flow — create-via-toggle → real build/comm
       carriedStances.map((e) => e.kind),
       'the destination carries no prep facet stances — the cited node starts fresh',
     ).toEqual([]);
+
+    // ── 6. The cited node renders on the DESTINATION operate console ───────
+    // Repays the canvas-render debt deferred by `sp_e2e` and the
+    // `xsession_inclusion_render_loader` criterion 6: the destination log
+    // carries only an `entity-included(node)` with no wording, so the cited
+    // node renders only if the WS catch-up slice egress hydrated the
+    // borrowed-node content sidecar and the client projector rendered it
+    // through `StatementNode`. Refinement:
+    // xsession_inclusion_destination_canvas_render (acceptance criterion 6).
+    await page.goto(`/m/sessions/${dest.id}/operate`);
+    await expect(page.getByTestId('route-operate')).toBeVisible({ timeout: LIVE_TIMEOUT });
+    await expect(page.getByTestId('graph-canvas-root')).toBeVisible({ timeout: LIVE_TIMEOUT });
+    // The borrowed node renders through the same `StatementNode` component
+    // native nodes use, keyed by its (global) node id, carrying the wording
+    // resolved from the global `nodes` row.
+    await expect(
+      page.getByTestId(`statement-node-${bedrockId}`),
+      'the cited node renders on the destination canvas',
+    ).toBeVisible({ timeout: LIVE_TIMEOUT });
+    await expect(page.getByTestId(`statement-node-wording-${bedrockId}`)).toHaveText(N_BEDROCK, {
+      timeout: LIVE_TIMEOUT,
+    });
   });
 });

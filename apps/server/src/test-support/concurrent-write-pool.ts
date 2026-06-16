@@ -887,6 +887,26 @@ export function makeConcurrentWritePool(
       if (text.includes('FROM auth_token_denylist') && text.includes('WHERE jti')) {
         return { rows: [] as TRow[] };
       }
+
+      // ---- borrowed-entity content resolve (`loadBorrowedEntities`) ----
+      //
+      // The include endpoint's post-commit broadcast hydrates the
+      // borrowed node/edge/annotation closure to attach onto the
+      // `event-applied` frame. This harness models only the inclusion
+      // *join* tables (`session_<kind>s`), not the global content tables,
+      // so it returns no rows. A directly-cited entity absent from the
+      // global table is legitimately omitted from the closure (no throw);
+      // the harness exercises write contention, not broadcast payloads.
+      // Refinement:
+      // tasks/refinements/moderator-ui/xsession_inclusion_destination_canvas_render.md
+      if (
+        text.includes('WHERE id = ANY($1)') &&
+        (text.includes('FROM nodes') ||
+          text.includes('FROM edges') ||
+          text.includes('FROM annotations'))
+      ) {
+        return { rows: [] as TRow[] };
+      }
       throw new Error(`concurrent-write harness: unexpected SQL: ${text}`);
     };
 

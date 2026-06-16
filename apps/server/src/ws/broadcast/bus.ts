@@ -53,6 +53,8 @@ import fp from 'fastify-plugin';
 
 import type { Event } from '@a-conversa/shared-types';
 
+import type { BorrowedEntities } from '../../projection/replay.js';
+
 /**
  * The single event the bus carries today. Carries the appended event
  * verbatim. `sessionId` lives on the inner envelope already
@@ -62,6 +64,18 @@ import type { Event } from '@a-conversa/shared-types';
 export interface EventAppliedBusEvent {
   /** The event that was just appended to `session_events` and committed. */
   readonly event: Event;
+  /**
+   * Optional pre-resolved borrowed-entity closure for this event,
+   * supplied by the emitting route when the event is a cross-session
+   * citation (`entity-included`). The `event-applied` broadcast
+   * subscriber threads it into `buildEventAppliedFrame` so the live
+   * frame carries the borrowed-node content sidecar — the same content
+   * the catch-up slice path resolves. Absent for every event that
+   * borrows nothing (the common case). Refinement:
+   * tasks/refinements/moderator-ui/xsession_inclusion_destination_canvas_render.md
+   * (Decision D1).
+   */
+  readonly borrowed?: BorrowedEntities;
 }
 
 /** Event name on the `WsBroadcastBus`. Closed over a single string today. */

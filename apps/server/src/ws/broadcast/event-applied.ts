@@ -52,13 +52,10 @@
 // frames in the order they're invoked. End-to-end: every subscribed
 // connection sees broadcasts in per-session sequence order.
 
-import { randomUUID } from 'node:crypto';
-
 import type { FastifyBaseLogger, FastifyInstance, FastifyPluginAsync } from 'fastify';
 import fp from 'fastify-plugin';
 
-import type { WsEnvelope } from '@a-conversa/shared-types';
-
+import { buildEventAppliedFrame } from './event-applied-frame.js';
 import { wsBroadcastPlugin, type EventAppliedBusEvent, type WsBroadcastListener } from './bus.js';
 import { wsConnectionSendersPlugin, type WsConnectionSenderRegistry } from './connections.js';
 import type { WsSubscriptionRegistry } from '../subscriptions.js';
@@ -115,11 +112,14 @@ export function buildEventAppliedBroadcastListener(
     // intended behaviour — every subscriber sees the SAME broadcast,
     // and a server log line can correlate the fan-out by the single
     // message id.
-    const envelope: WsEnvelope<'event-applied'> = {
-      type: 'event-applied',
-      id: randomUUID(),
-      payload: { event },
-    };
+    //
+    // `buildEventAppliedFrame` attaches the borrowed-node content
+    // sidecar when this is a cross-session `entity-included{node}` and
+    // the emitting route resolved the borrowed closure onto the bus
+    // event (`evt.borrowed`). For every other event the closure is
+    // absent and the frame is the bare `{ event }` shape. Shared with
+    // the catch-up slice path so both egresses stay identical.
+    const envelope = buildEventAppliedFrame(event, evt.borrowed);
 
     for (const connectionId of connectionIds) {
       const sender = opts.connectionSenders.get(connectionId);

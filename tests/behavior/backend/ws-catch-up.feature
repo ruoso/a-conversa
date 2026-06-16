@@ -71,3 +71,19 @@ Feature: WebSocket catch-up (client → server, reconnection state catch-up)
     And the client sends a subscribe envelope for session "77777777-7777-4777-8777-777777777704"
     And the client sends a catch-up envelope for session "77777777-7777-4777-8777-777777777704" with sinceSequence 5
     Then the client receives a caught-up ack referencing the catch-up envelope with throughSequence 5 eventCount 0 fromSnapshot false
+
+  # Cross-session cited-node hydration on the catch-up slice path: a
+  # destination session that cited a foreign public node carries an
+  # `entity-included(node)` event with no wording (the content lives only
+  # in the global `nodes` table). The slice-replay egress hydrates the
+  # client-facing `event-applied` frame with the resolved borrowed-node
+  # content so a freshly-opened destination operate console can render the
+  # cited node. Refinement:
+  # xsession_inclusion_destination_canvas_render (acceptance criterion 5).
+  Scenario: A destination session's catch-up slice hydrates the cited node's borrowed content
+    Given a destination session for "alice-ws" with id "77777777-7777-4777-8777-777777777705" cited the foreign public node "77777777-7777-4777-8777-77777777a705" with wording "A claim minted in the source session"
+    When an authenticated WebSocket client connects to "/api/ws"
+    And the client sends a subscribe envelope for session "77777777-7777-4777-8777-777777777705"
+    And the client sends a catch-up envelope for session "77777777-7777-4777-8777-777777777705" with sinceSequence 1
+    Then the client receives an event-applied catch-up frame for sequence 2 carrying borrowed node wording "A claim minted in the source session"
+    And the client receives a caught-up ack referencing the catch-up envelope with throughSequence 2 eventCount 1 fromSnapshot false

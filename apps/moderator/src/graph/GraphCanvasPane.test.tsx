@@ -303,6 +303,27 @@ function makeEntityRemoved(opts: {
   };
 }
 
+function makeEntityIncluded(opts: {
+  sequence: number;
+  entityKind: 'node' | 'edge' | 'annotation';
+  entityId: string;
+}): Event {
+  return {
+    id: `00000000-0000-4000-8000-${(0x500 + opts.sequence).toString(16).padStart(12, '0')}`,
+    sessionId: SESSION_ID,
+    sequence: opts.sequence,
+    kind: 'entity-included',
+    actor: ACTOR,
+    payload: {
+      entity_kind: opts.entityKind,
+      entity_id: opts.entityId,
+      included_by: ACTOR,
+      included_at: '2026-05-11T00:00:00.000Z',
+    },
+    createdAt: '2026-05-11T00:00:00.000Z',
+  };
+}
+
 function makeAnnotationCreated(opts: {
   sequence: number;
   annotationId: string;
@@ -587,6 +608,70 @@ describe('projectNodes — pure projection from events to ReactFlow nodes', () =
     ];
     const nodes = projectNodes(events);
     expect(nodes[0]?.data.kind).toBeNull();
+  });
+});
+
+describe('projectNodes — borrowed cross-session node rendering (xsession_inclusion_destination_canvas_render)', () => {
+  it('emits a StatementNode for an entity-included node when the borrowed-content map carries it', () => {
+    // The cited node's `entity-included` event carries no wording — the
+    // content arrives via the borrowed map (hydrated at the WS egress).
+    const events: Event[] = [
+      makeEntityIncluded({ sequence: 1, entityKind: 'node', entityId: NODE_B }),
+    ];
+    const borrowed = new Map([[NODE_B, { wording: 'borrowed wording', kind: null }]]);
+    const nodes = projectNodes(events, undefined, undefined, borrowed);
+    expect(nodes).toHaveLength(1);
+    expect(nodes[0]?.id).toBe(NODE_B);
+    expect(nodes[0]?.type).toBe(STATEMENT_NODE_TYPE);
+    expect(nodes[0]?.position).toEqual({ x: 0, y: 0 });
+    // The borrowed node renders through the same enrichment as a native
+    // node; `kind` follows the sidecar (Decision D5 — today `null`).
+    expect(nodes[0]?.data).toEqual({
+      wording: 'borrowed wording',
+      kind: null,
+      annotations: [],
+      facetStatuses: {},
+      axiomMarks: [],
+      pendingAxiomMarks: [],
+      votesByFacet: {},
+    });
+  });
+
+  it('renders the borrowed node alongside native node-created nodes', () => {
+    const events: Event[] = [
+      makeNodeCreated({ sequence: 1, nodeId: NODE_A, wording: 'native' }),
+      makeEntityIncluded({ sequence: 2, entityKind: 'node', entityId: NODE_B }),
+    ];
+    const borrowed = new Map([[NODE_B, { wording: 'cited', kind: null }]]);
+    const nodes = projectNodes(events, undefined, undefined, borrowed);
+    expect(nodes.map((n) => n.id)).toEqual([NODE_A, NODE_B]);
+    expect(nodes[1]?.data.wording).toBe('cited');
+  });
+
+  it('emits nothing for an entity-included node when the borrowed map is empty (back-compat default)', () => {
+    const events: Event[] = [
+      makeEntityIncluded({ sequence: 1, entityKind: 'node', entityId: NODE_B }),
+    ];
+    // No fourth argument — the default empty borrowed map means a
+    // pre-sidecar client renders the citation as it does today: nothing.
+    expect(projectNodes(events)).toEqual([]);
+  });
+
+  it('ignores entity-included events for non-node kinds (nodes-only scope, Decision D4)', () => {
+    const events: Event[] = [
+      makeEntityIncluded({ sequence: 1, entityKind: 'edge', entityId: NODE_B }),
+    ];
+    const borrowed = new Map([[NODE_B, { wording: 'should not render', kind: null }]]);
+    expect(projectNodes(events, undefined, undefined, borrowed)).toEqual([]);
+  });
+
+  it('drops a borrowed node retracted by a later entity-removed event', () => {
+    const events: Event[] = [
+      makeEntityIncluded({ sequence: 1, entityKind: 'node', entityId: NODE_B }),
+      makeEntityRemoved({ sequence: 2, entityKind: 'node', entityId: NODE_B }),
+    ];
+    const borrowed = new Map([[NODE_B, { wording: 'cited then removed', kind: null }]]);
+    expect(projectNodes(events, undefined, undefined, borrowed)).toEqual([]);
   });
 });
 

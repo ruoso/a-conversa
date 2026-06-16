@@ -267,7 +267,7 @@ export function createWsClient(options: CreateWsClientOptions = {}): WsClient {
         s.setConnectionId(envelope.payload.connectionId);
         return;
       case 'event-applied':
-        s.applyEvent(envelope.payload.event);
+        s.applyEvent(envelope.payload.event, envelope.payload.borrowedNode);
         return;
       case 'snapshot-state':
         s.applySnapshot(envelope.payload.sessionId, envelope.payload.sequence);

@@ -911,6 +911,26 @@ function makeMemoryPool(initialUsers: UserRow[]): {
     if (text.includes('FROM auth_token_denylist') && text.includes('WHERE jti')) {
       return Promise.resolve({ rows: [] });
     }
+    // Borrowed-entity content resolve (`loadBorrowedEntities`) on the
+    // post-commit broadcast path: the include endpoint hydrates the
+    // borrowed-node/edge/annotation closure to attach onto the
+    // `event-applied` frame. This unit mock models only the inclusion
+    // *join* tables (`session_<kind>s`), not the global content tables —
+    // so it returns no rows. A directly-cited entity absent from the
+    // global table is legitimately omitted from the closure (no throw),
+    // and these endpoint tests assert status/join-row/event, not the
+    // broadcast frame's borrowed payload (covered by
+    // `ws/broadcast/event-applied-frame.test.ts` and the shell store
+    // tests). Refinement:
+    // tasks/refinements/moderator-ui/xsession_inclusion_destination_canvas_render.md
+    if (
+      text.includes('WHERE id = ANY($1)') &&
+      (text.includes('FROM nodes') ||
+        text.includes('FROM edges') ||
+        text.includes('FROM annotations'))
+    ) {
+      return Promise.resolve({ rows: [] as TRow[] });
+    }
     return Promise.reject(new Error(`unexpected SQL in sessions memory pool: ${text}`));
   }
 

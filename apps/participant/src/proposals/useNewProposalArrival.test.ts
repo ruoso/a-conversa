@@ -120,6 +120,7 @@ describe('useNewProposalArrival', () => {
             events: [],
             pendingProposalFacetStatus: new Map(),
             activeDiagnostics: new Map(),
+            borrowedNodeContent: new Map(),
           },
         },
       }));
