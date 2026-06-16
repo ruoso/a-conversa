@@ -95,6 +95,7 @@ export function matchesProposalFilter(
   votesByFacetIndex: VotesByFacetIndex,
   facetStatusIndex: FacetStatusIndex,
   votesByProposalIndex?: VotesByProposalIndex,
+  solo?: boolean,
 ): boolean {
   // Default-fast-path: the predicate is the identity for the default
   // filter (Decision §8). Cheap up-front check that avoids the
@@ -136,7 +137,7 @@ export function matchesProposalFilter(
     // the per-row commit button compute the same signal by
     // construction. Pass the proposal payload so the axiom-mark
     // exclusion stays in lockstep across the two surfaces.
-    return deriveAllAgree(entries, currentParticipantIds, row.proposal).ok;
+    return deriveAllAgree(entries, currentParticipantIds, row.proposal, solo).ok;
   }
 
   // filter.state === 'disputed' — any facet entry whose status is

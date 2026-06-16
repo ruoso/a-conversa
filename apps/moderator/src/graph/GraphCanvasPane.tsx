@@ -92,6 +92,8 @@ import { useTranslation } from 'react-i18next';
 import type {
   AnnotationKind,
   Event,
+  EventAppliedBorrowedAnnotation,
+  EventAppliedBorrowedEdge,
   EventAppliedBorrowedNode,
   StatementKind,
 } from '@a-conversa/shared-types';
@@ -200,6 +202,17 @@ const EMPTY_ACTIVE_DIAGNOSTICS: ReadonlyMap<string, DiagnosticPayload> = new Map
  * `xsession_inclusion_destination_canvas_render`.
  */
 const EMPTY_BORROWED_NODE_CONTENT: ReadonlyMap<string, EventAppliedBorrowedNode> = new Map();
+
+/**
+ * Stable empty borrowed-edge / borrowed-annotation closure maps —
+ * back-compat defaults so every legacy `projectNodes` / `selectEdgesForSession`
+ * call site and unit fixture (which never received a cross-session edge /
+ * annotation citation sidecar) is unaffected. Refinement:
+ * `xsession_inclusion_destination_canvas_render_edge_annotation` (D2).
+ */
+const EMPTY_BORROWED_EDGE_CONTENT: ReadonlyMap<string, EventAppliedBorrowedEdge> = new Map();
+const EMPTY_BORROWED_ANNOTATION_CONTENT: ReadonlyMap<string, EventAppliedBorrowedAnnotation> =
+  new Map();
 
 /**
  * Selection click handlers (refinement `mod_selection`).
@@ -630,6 +643,11 @@ export function projectNodes(
   highlights: DiagnosticHighlightIndex = EMPTY_DIAGNOSTIC_HIGHLIGHTS,
   facetStatusIndex: FacetStatusIndex = computeFacetStatuses(events),
   borrowedNodes: ReadonlyMap<string, EventAppliedBorrowedNode> = EMPTY_BORROWED_NODE_CONTENT,
+  borrowedEdges: ReadonlyMap<string, EventAppliedBorrowedEdge> = EMPTY_BORROWED_EDGE_CONTENT,
+  borrowedAnnotations: ReadonlyMap<
+    string,
+    EventAppliedBorrowedAnnotation
+  > = EMPTY_BORROWED_ANNOTATION_CONTENT,
 ): Node<StatementNodeData>[] {
   // First pass: collect node-created events in arrival order, alongside
   // a map from node id to the array index (so we can apply later
@@ -675,7 +693,11 @@ export function projectNodes(
   // derivation — mirrors `selectAnnotations`'s enrichment seam. Empty
   // index → the same array reference passes through unchanged.
   const allAnnotations = enrichAnnotationsWithFacetStatuses(
-    projectModeratorAnnotations(events),
+    // Pass the borrowed-annotation closure so a cross-session cited
+    // annotation buckets onto its (borrowed or native) target node and
+    // renders as a badge through the same `<AnnotationBadge>` path native
+    // annotations use (Decision D4). Empty map → native-only, unchanged.
+    projectModeratorAnnotations(events, borrowedAnnotations),
     facetStatusIndex.annotations,
   );
   const annotationsByNode = groupAnnotationsByEntityId(
@@ -802,6 +824,27 @@ export function projectNodes(
         };
   };
 
+  // Emit a borrowed (cross-session cited) node from the `borrowedNodes`
+  // closure map, honoring the same canvas-level filters and first-wins
+  // dedup as the native arm. Used by the direct `entity-included{node}`
+  // arm AND by the edge / annotation arms below, which emit the borrowed
+  // endpoint / target nodes that ride in the closure with NO
+  // `entity-included{node}` event of their own (Constraint 2 / D5). A
+  // no-op when the id is absent from the map (back-compat) or already
+  // emitted.
+  const emitBorrowedNode = (nodeId: string): void => {
+    const borrowed = borrowedNodes.get(nodeId);
+    if (borrowed === undefined) return;
+    if (removedNodeIds.has(nodeId) || supersededNodeIds.has(nodeId)) return;
+    if (nodeIndexById.has(nodeId)) return;
+    // `kind` follows the sidecar (the global row / server seed, today
+    // `null`) — the destination does not replay the source's
+    // classification commits (Decision D5 / D7).
+    const data = buildStatementData(nodeId, borrowed.wording, borrowed.kind);
+    nodeIndexById.set(nodeId, nodes.length);
+    nodes.push({ id: nodeId, type: STATEMENT_NODE_TYPE, position: { x: 0, y: 0 }, data });
+  };
+
   for (const event of events) {
     if (event.kind === 'node-created') {
       // Skip nodes retracted by a later `entity-removed` (a withdrawn
@@ -836,39 +879,43 @@ export function projectNodes(
       // canonical `entity-included` event carries no wording — the
       // resolved content arrives via the `borrowedNodes` side map
       // (hydrated at the WS egress, carried in the store; Decisions
-      // D1/D2). With no entry for this id (back-compat: a client / unit
-      // fixture that never received the sidecar) emit NOTHING for the
-      // event — the cited node simply stays off the canvas, exactly as
-      // today.
-      const borrowed = borrowedNodes.get(event.payload.entity_id);
-      if (borrowed === undefined) {
-        continue;
+      // D1/D2). `emitBorrowedNode` is a no-op when the id is absent
+      // (back-compat: a client / unit fixture that never received the
+      // sidecar) so the cited node simply stays off the canvas, as today.
+      emitBorrowedNode(event.payload.entity_id);
+      continue;
+    }
+
+    if (event.kind === 'entity-included' && event.payload.entity_kind === 'edge') {
+      // A cited edge's endpoint nodes ride in the closure sidecar with NO
+      // `entity-included{node}` event of their own (Constraint 2). Emit
+      // the borrowed endpoint nodes here so the edge projector finds them
+      // renderable and the edge does not dangle (D5). The edge itself
+      // renders via `selectEdgesForSession`'s borrowed-edge arm.
+      const borrowed = borrowedEdges.get(event.payload.entity_id);
+      if (borrowed === undefined) continue;
+      if (borrowed.sourceNodeId !== null) emitBorrowedNode(borrowed.sourceNodeId);
+      if (borrowed.targetNodeId !== null) emitBorrowedNode(borrowed.targetNodeId);
+      continue;
+    }
+
+    if (event.kind === 'entity-included' && event.payload.entity_kind === 'annotation') {
+      // A cited annotation's target node (or its target edge's endpoint
+      // nodes) ride in the closure sidecar with no `entity-included{node}`
+      // of their own. Emit the borrowed target node so the annotation
+      // badge has a host to render on; for an edge-targeted annotation,
+      // emit the host edge's borrowed endpoint nodes (Constraint 2 / D5).
+      const borrowed = borrowedAnnotations.get(event.payload.entity_id);
+      if (borrowed === undefined) continue;
+      if (borrowed.targetNodeId !== null) {
+        emitBorrowedNode(borrowed.targetNodeId);
+      } else if (borrowed.targetEdgeId !== null) {
+        const hostEdge = borrowedEdges.get(borrowed.targetEdgeId);
+        if (hostEdge !== undefined) {
+          if (hostEdge.sourceNodeId !== null) emitBorrowedNode(hostEdge.sourceNodeId);
+          if (hostEdge.targetNodeId !== null) emitBorrowedNode(hostEdge.targetNodeId);
+        }
       }
-      const nodeId = event.payload.entity_id;
-      // Honor the same canvas-level filters as native nodes — a borrowed
-      // node retracted or superseded in THIS session should not render.
-      if (removedNodeIds.has(nodeId) || supersededNodeIds.has(nodeId)) {
-        continue;
-      }
-      // A borrowed node citation that duplicates an id already emitted
-      // (native `node-created` earlier in the log, or a prior citation)
-      // is a no-op — the first emission wins, mirroring the dedup the
-      // server projection's just-in-time seed enforces.
-      if (nodeIndexById.has(nodeId)) {
-        continue;
-      }
-      // `kind` follows the sidecar (the global row / server seed, today
-      // `null`) — the destination does not replay the source's
-      // classification commits (Decision D5).
-      const data = buildStatementData(nodeId, borrowed.wording, borrowed.kind);
-      const node: Node<StatementNodeData> = {
-        id: nodeId,
-        type: STATEMENT_NODE_TYPE,
-        position: { x: 0, y: 0 },
-        data,
-      };
-      nodeIndexById.set(nodeId, nodes.length);
-      nodes.push(node);
       continue;
     }
 
@@ -1326,6 +1373,21 @@ function GraphCanvasPaneInner(props: GraphCanvasPaneProps): ReactElement {
   const borrowedNodeContent = useWsStore(
     (state) => state.sessionState[sessionId]?.borrowedNodeContent ?? EMPTY_BORROWED_NODE_CONTENT,
   );
+  // Per-session borrowed-edge / borrowed-annotation closure maps — the
+  // resolved role / endpoints / kind / content for cross-session cited
+  // edges and annotations, keyed by `entity_id`. Same scoping rationale as
+  // `borrowedNodeContent`; the store immutably swaps the per-session record
+  // when an `event-applied` frame carries the closure sidecar. The edge /
+  // annotation projectors read these to render a cited edge / annotation
+  // through `StatementEdge` / `AnnotationBadge`. Refinement:
+  // `xsession_inclusion_destination_canvas_render_edge_annotation`.
+  const borrowedEdgeContent = useWsStore(
+    (state) => state.sessionState[sessionId]?.borrowedEdgeContent ?? EMPTY_BORROWED_EDGE_CONTENT,
+  );
+  const borrowedAnnotationContent = useWsStore(
+    (state) =>
+      state.sessionState[sessionId]?.borrowedAnnotationContent ?? EMPTY_BORROWED_ANNOTATION_CONTENT,
+  );
 
   // Per-`(entityKind, entityId, facet)` server-derived facet status
   // map. Per `migrate_off_compute_facet_statuses_onto_proposal_status_broadcast`,
@@ -1412,13 +1474,20 @@ function GraphCanvasPaneInner(props: GraphCanvasPaneProps): ReactElement {
         },
       },
     } as unknown as WsState;
-    const statementEdges = selectEdgesForSession(wsStateShape, sessionId, diagnosticHighlights);
+    const statementEdges = selectEdgesForSession(
+      wsStateShape,
+      sessionId,
+      diagnosticHighlights,
+      borrowedEdgeContent,
+      borrowedNodeContent,
+      borrowedAnnotationContent,
+    );
     const promoted = computeAnnotationsAsEndpoints(events);
     if (promoted.size === 0) {
       return statementEdges;
     }
     const hostEdges = projectAnnotationHostEdges(
-      projectModeratorAnnotations(events),
+      projectModeratorAnnotations(events, borrowedAnnotationContent),
       promoted,
       events,
     );
@@ -1438,7 +1507,14 @@ function GraphCanvasPaneInner(props: GraphCanvasPaneProps): ReactElement {
             (edge) => !supersededNodeIds.has(edge.source) && !supersededNodeIds.has(edge.target),
           );
     return [...statementEdges, ...renderableHostEdges];
-  }, [sessionId, events, diagnosticHighlights]);
+  }, [
+    sessionId,
+    events,
+    diagnosticHighlights,
+    borrowedEdgeContent,
+    borrowedNodeContent,
+    borrowedAnnotationContent,
+  ]);
 
   // Position cache for the incremental layout pass (refinement
   // `mod_layout_engine_choice`, ADR 0025). Nodes whose id is in the
@@ -1481,6 +1557,8 @@ function GraphCanvasPaneInner(props: GraphCanvasPaneProps): ReactElement {
       diagnosticHighlights,
       facetStatusIndex,
       borrowedNodeContent,
+      borrowedEdgeContent,
+      borrowedAnnotationContent,
     );
     // ADR 0025 Amendment 2026-05-24: when at least one projected id is
     // truly new (never seen by this canvas instance — distinct from a
@@ -1547,7 +1625,7 @@ function GraphCanvasPaneInner(props: GraphCanvasPaneProps): ReactElement {
     // (midpoint ids don't trigger relayout when a new annotation
     // promotes; their position is derived from the dagre-managed
     // statement-node positions every render).
-    const allAnnotations = projectModeratorAnnotations(events);
+    const allAnnotations = projectModeratorAnnotations(events, borrowedAnnotationContent);
     const promotedAnnotationIds = computeAnnotationsAsEndpoints(events);
     const midpointNodes = projectAnnotationHostMidpointNodes(
       allAnnotations,
@@ -1569,7 +1647,16 @@ function GraphCanvasPaneInner(props: GraphCanvasPaneProps): ReactElement {
     // `layoutRevision` is bumped by the measurement effect when an
     // evicted cache entry needs a fresh dagre pass for the measured
     // footprint. Refinement: `mod_layout_measured_dimensions`.
-  }, [events, diagnosticHighlights, edges, layoutRevision, facetStatusIndex, borrowedNodeContent]);
+  }, [
+    events,
+    diagnosticHighlights,
+    edges,
+    layoutRevision,
+    facetStatusIndex,
+    borrowedNodeContent,
+    borrowedEdgeContent,
+    borrowedAnnotationContent,
+  ]);
 
   // -- Tidy-up action (mod_layout_tidy_action) -----------------------
   //

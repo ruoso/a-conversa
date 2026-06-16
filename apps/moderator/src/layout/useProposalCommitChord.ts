@@ -42,6 +42,7 @@ import { projectVotesByProposal } from '../graph/selectors';
 import {
   deriveAllAgree,
   deriveCurrentParticipants,
+  deriveSessionSolo,
   derivePerProposalFacets,
 } from '../graph/proposalFacets';
 import { useSelectedProposalStore } from '../stores/selectedProposalStore';
@@ -94,6 +95,7 @@ export function useProposalCommitChord(): void {
       const votesByFacetIndex = projectVotesByFacet(events);
       const votesByProposalIndex = projectVotesByProposal(events);
       const currentParticipantIds = deriveCurrentParticipants(events);
+      const solo = deriveSessionSolo(events);
       const entries = derivePerProposalFacets(
         row.proposal,
         facetStatusIndex,
@@ -101,7 +103,7 @@ export function useProposalCommitChord(): void {
         row.proposalEventId,
         votesByProposalIndex,
       );
-      const gate = deriveAllAgree(entries, currentParticipantIds, row.proposal);
+      const gate = deriveAllAgree(entries, currentParticipantIds, row.proposal, solo);
       if (!gate.ok) return;
 
       // Gate open — dispatch the IDENTICAL envelope the selected row's

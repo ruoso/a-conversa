@@ -43,7 +43,7 @@ import { useEffect, useMemo, useRef, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Event } from '@a-conversa/shared-types';
 
-import { deriveCurrentParticipants } from '../graph/proposalFacets';
+import { deriveCurrentParticipants, deriveSessionSolo } from '../graph/proposalFacets';
 import {
   axiomMarkStoreKey,
   useAxiomMarkAction,
@@ -83,25 +83,12 @@ export function derivePartipantScreenNames(events: readonly Event[]): Map<string
   return out;
 }
 
-/**
- * Walk the session's event log and report whether this is a solo-prep
- * session, reading the `solo` flag off the replayed `session-created`
- * event (ADR 0049 / `sp_session_solo_flag`). Mirrors the
- * `derivePartipantScreenNames` / `deriveCurrentParticipants` posture —
- * the console derives `solo` from the same `wsStore` event log the
- * facet-status mirror walks, not from a separate session-response fetch
- * (`sp_mod_solo_ui` Decision R0.D2).
- *
- * Exported for direct unit testing.
- */
-export function deriveSessionSolo(events: readonly Event[]): boolean {
-  for (const event of events) {
-    if (event.kind === 'session-created') {
-      return event.payload.solo === true;
-    }
-  }
-  return false;
-}
+// `deriveSessionSolo` now lives alongside `deriveCurrentParticipants` in
+// `../graph/proposalFacets` (it is threaded into the commit-gate predicate
+// `deriveAllAgree` for the solo corollary). Re-exported here so this
+// module's existing importers and unit tests keep their import site; it is
+// also imported below for this module's own `solo` derivation.
+export { deriveSessionSolo };
 
 /**
  * Walk the session's event log and return the lone operator (the

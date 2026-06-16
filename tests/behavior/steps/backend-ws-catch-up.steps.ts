@@ -246,6 +246,109 @@ Given(
   },
 );
 
+Given(
+  'a destination session for {string} with id {string} cited the foreign public edge {string} between nodes {string} and {string} and the annotation {string} on the source node',
+  async function (
+    this: AConversaWorld,
+    screenName: string,
+    destinationSessionId: string,
+    borrowedEdgeId: string,
+    sourceNodeId: string,
+    targetNodeId: string,
+    borrowedAnnotationId: string,
+  ) {
+    const userRes = (await this.db.query(`SELECT id FROM users WHERE oauth_subject = $1 LIMIT 1`, [
+      `authelia:${screenName}`,
+    ])) as { rows: Array<{ id: string }> };
+    const userId = userRes.rows[0]?.id;
+    assert.ok(userId, `no users row for screen_name "${screenName}" — Background step missing`);
+
+    // Global rows the loader resolves the closure from (what
+    // `materializeEntityRow` writes at creation). The destination log
+    // carries ONLY the `entity-included(edge|annotation)` citations — the
+    // endpoint nodes and the edge/annotation content live solely here.
+    await this.db.query(
+      `INSERT INTO nodes (id, wording, created_by, created_at) VALUES
+         ($1, $2, $5, $6), ($3, $4, $5, $6)`,
+      [
+        sourceNodeId,
+        'A claim minted in the source session',
+        targetNodeId,
+        'A second claim minted in the source session',
+        userId,
+        '2026-05-09T09:00:01.000Z',
+      ],
+    );
+    await this.db.query(
+      `INSERT INTO edges (id, role, source_node_id, target_node_id, created_by, created_at)
+       VALUES ($1, 'supports', $2, $3, $4, $5)`,
+      [borrowedEdgeId, sourceNodeId, targetNodeId, userId, '2026-05-09T09:00:02.000Z'],
+    );
+    await this.db.query(
+      `INSERT INTO annotations (id, kind, content, target_node_id, created_by, created_at)
+       VALUES ($1, 'note', $2, $3, $4, $5)`,
+      [
+        borrowedAnnotationId,
+        'A note minted in the source session',
+        sourceNodeId,
+        userId,
+        '2026-05-09T09:00:03.000Z',
+      ],
+    );
+
+    // Destination session: public, session-created at seq 1, an
+    // `entity-included(edge)` citation at seq 2 and an
+    // `entity-included(annotation)` citation at seq 3 (NO in-log
+    // *-created for any of them), plus the durable join-table grants.
+    // MAX(sequence) = 3.
+    await this.db.query(
+      `INSERT INTO sessions (id, host_user_id, privacy, topic, created_at)
+       VALUES ($1, $2, 'public', 'destination debate', $3)`,
+      [destinationSessionId, userId, '2026-05-09T10:00:00.000Z'],
+    );
+    const seedEvent = async (
+      sequence: number,
+      kind: string,
+      payload: Record<string, unknown>,
+    ): Promise<void> => {
+      await this.db.query(
+        `INSERT INTO session_events (session_id, sequence, kind, actor, payload)
+         VALUES ($1, $2, $3, $4, $5::jsonb)`,
+        [destinationSessionId, sequence, kind, userId, JSON.stringify(payload)],
+      );
+    };
+    await seedEvent(1, 'session-created', {
+      host_user_id: userId,
+      privacy: 'public',
+      solo: false,
+      topic: 'destination debate',
+      created_at: '2026-05-09T10:00:00Z',
+    });
+    await seedEvent(2, 'entity-included', {
+      entity_kind: 'edge',
+      entity_id: borrowedEdgeId,
+      included_by: userId,
+      included_at: '2026-05-09T10:00:02Z',
+    });
+    await seedEvent(3, 'entity-included', {
+      entity_kind: 'annotation',
+      entity_id: borrowedAnnotationId,
+      included_by: userId,
+      included_at: '2026-05-09T10:00:03Z',
+    });
+    await this.db.query(
+      `INSERT INTO session_edges (session_id, edge_id, included_by, included_at)
+       VALUES ($1, $2, $3, $4)`,
+      [destinationSessionId, borrowedEdgeId, userId, '2026-05-09T10:00:02Z'],
+    );
+    await this.db.query(
+      `INSERT INTO session_annotations (session_id, annotation_id, included_by, included_at)
+       VALUES ($1, $2, $3, $4)`,
+      [destinationSessionId, borrowedAnnotationId, userId, '2026-05-09T10:00:03Z'],
+    );
+  },
+);
+
 // ============================================================
 // Whens — send a catch-up envelope on the open client.
 // ============================================================
@@ -331,21 +434,107 @@ Then(
     );
     const payload = frame.payload as {
       event?: { kind?: unknown };
-      borrowedNode?: { wording?: unknown; kind?: unknown };
+      borrowedEntities?: {
+        nodes?: Array<{ wording?: unknown; kind?: unknown }>;
+      };
     };
     assert.equal(
       payload.event?.kind,
       'entity-included',
       'expected the hydrated frame to wrap the entity-included citation event',
     );
+    const nodes = payload.borrowedEntities?.nodes;
     assert.ok(
-      payload.borrowedNode !== undefined,
-      'expected the event-applied frame to carry a borrowedNode sidecar',
+      nodes !== undefined && nodes.length > 0,
+      'expected the event-applied frame to carry a borrowedEntities.nodes closure',
     );
-    assert.equal(payload.borrowedNode?.wording, expectedWording);
+    assert.equal(nodes[0]?.wording, expectedWording);
     // `kind` follows the global row / server seed — `null` here (the
     // destination does not replay the source's classification commits).
-    assert.equal(payload.borrowedNode?.kind, null);
+    assert.equal(nodes[0]?.kind, null);
+  },
+);
+
+Then(
+  'the client receives an event-applied catch-up frame for sequence {int} carrying borrowed edge {string} with endpoint nodes {string} and {string}',
+  async function (
+    this: AConversaWorld,
+    expectedSeq: number,
+    expectedEdgeId: string,
+    expectedSourceId: string,
+    expectedTargetId: string,
+  ) {
+    const queue = ensureCatchUpFramesQueue(this);
+    const frame = await waitForFrame(
+      queue,
+      (parsed) =>
+        parsed.type === 'event-applied' &&
+        (parsed.payload as { event?: { sequence?: unknown } }).event?.sequence === expectedSeq,
+    );
+    assert.ok(
+      frame,
+      `did not receive event-applied frame with sequence ${String(expectedSeq)} within timeout`,
+    );
+    const payload = frame.payload as {
+      borrowedEntities?: {
+        nodes?: Array<{ id?: unknown }>;
+        edges?: Array<{ id?: unknown; role?: unknown }>;
+      };
+    };
+    const edges = payload.borrowedEntities?.edges;
+    assert.ok(
+      edges !== undefined && edges.length > 0,
+      'expected the event-applied frame to carry a borrowedEntities.edges closure',
+    );
+    assert.equal(edges[0]?.id, expectedEdgeId);
+    assert.equal(edges[0]?.role, 'supports');
+    // The closure carries the edge's borrowed endpoint nodes too — these
+    // have no `entity-included(node)` of their own (Constraint 2).
+    const nodeIds = (payload.borrowedEntities?.nodes ?? []).map((n) => n.id);
+    assert.ok(
+      nodeIds.includes(expectedSourceId) && nodeIds.includes(expectedTargetId),
+      `expected closure node ids to include both endpoints, got ${JSON.stringify(nodeIds)}`,
+    );
+  },
+);
+
+Then(
+  'the client receives an event-applied catch-up frame for sequence {int} carrying borrowed annotation {string} with content {string}',
+  async function (
+    this: AConversaWorld,
+    expectedSeq: number,
+    expectedAnnotationId: string,
+    expectedContent: string,
+  ) {
+    const queue = ensureCatchUpFramesQueue(this);
+    const frame = await waitForFrame(
+      queue,
+      (parsed) =>
+        parsed.type === 'event-applied' &&
+        (parsed.payload as { event?: { sequence?: unknown } }).event?.sequence === expectedSeq,
+    );
+    assert.ok(
+      frame,
+      `did not receive event-applied frame with sequence ${String(expectedSeq)} within timeout`,
+    );
+    const payload = frame.payload as {
+      borrowedEntities?: {
+        nodes?: Array<{ id?: unknown }>;
+        annotations?: Array<{ id?: unknown; content?: unknown }>;
+      };
+    };
+    const annotations = payload.borrowedEntities?.annotations;
+    assert.ok(
+      annotations !== undefined && annotations.length > 0,
+      'expected the event-applied frame to carry a borrowedEntities.annotations closure',
+    );
+    assert.equal(annotations[0]?.id, expectedAnnotationId);
+    assert.equal(annotations[0]?.content, expectedContent);
+    // The closure carries the annotation's borrowed target node too.
+    assert.ok(
+      (payload.borrowedEntities?.nodes ?? []).length > 0,
+      'expected the annotation closure to carry its borrowed target node',
+    );
   },
 );
 

@@ -87,3 +87,23 @@ Feature: WebSocket catch-up (client → server, reconnection state catch-up)
     And the client sends a catch-up envelope for session "77777777-7777-4777-8777-777777777705" with sinceSequence 1
     Then the client receives an event-applied catch-up frame for sequence 2 carrying borrowed node wording "A claim minted in the source session"
     And the client receives a caught-up ack referencing the catch-up envelope with throughSequence 2 eventCount 1 fromSnapshot false
+
+  # Cross-session cited-EDGE and cited-ANNOTATION hydration on the catch-up
+  # slice path: a destination session that cited a foreign public edge (and
+  # an annotation on one of its endpoint nodes) carries only
+  # `entity-included(edge|annotation)` events — no role, content, or
+  # endpoints (those live in the global tables). The slice-replay egress
+  # hydrates each `event-applied` frame with the resolved closure (the edge
+  # plus its borrowed endpoint nodes; the annotation plus its borrowed
+  # target) so a freshly-opened destination operate console can render the
+  # cited edge / annotation. Refinement:
+  # xsession_inclusion_destination_canvas_render_edge_annotation
+  # (acceptance criterion 6).
+  Scenario: A destination session's catch-up slice hydrates cited edge and annotation closures
+    Given a destination session for "alice-ws" with id "77777777-7777-4777-8777-777777777706" cited the foreign public edge "77777777-7777-4777-8777-77777777e706" between nodes "77777777-7777-4777-8777-7777777a0706" and "77777777-7777-4777-8777-7777777b0706" and the annotation "77777777-7777-4777-8777-77777777c706" on the source node
+    When an authenticated WebSocket client connects to "/api/ws"
+    And the client sends a subscribe envelope for session "77777777-7777-4777-8777-777777777706"
+    And the client sends a catch-up envelope for session "77777777-7777-4777-8777-777777777706" with sinceSequence 1
+    Then the client receives an event-applied catch-up frame for sequence 2 carrying borrowed edge "77777777-7777-4777-8777-77777777e706" with endpoint nodes "77777777-7777-4777-8777-7777777a0706" and "77777777-7777-4777-8777-7777777b0706"
+    And the client receives an event-applied catch-up frame for sequence 3 carrying borrowed annotation "77777777-7777-4777-8777-77777777c706" with content "A note minted in the source session"
+    And the client receives a caught-up ack referencing the catch-up envelope with throughSequence 3 eventCount 2 fromSnapshot false

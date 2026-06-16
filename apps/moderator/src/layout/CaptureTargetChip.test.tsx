@@ -100,6 +100,8 @@ function seedEvents(events: Event[]): void {
         pendingProposalFacetStatus: new Map(),
         activeDiagnostics: new Map(),
         borrowedNodeContent: new Map(),
+        borrowedEdgeContent: new Map(),
+        borrowedAnnotationContent: new Map(),
       },
     },
   }));

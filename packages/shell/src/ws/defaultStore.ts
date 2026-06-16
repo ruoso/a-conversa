@@ -38,6 +38,8 @@ function makeInitialSessionState(): BaseWsSessionState {
     pendingProposalFacetStatus: new Map(),
     activeDiagnostics: new Map(),
     borrowedNodeContent: new Map(),
+    borrowedEdgeContent: new Map(),
+    borrowedAnnotationContent: new Map(),
   };
 }
 
@@ -96,7 +98,7 @@ export function createDefaultWsStoreInitializer(): StateCreator<BaseWsStoreState
         return { subscriptions: next };
       }),
 
-    applyEvent: (event, borrowedNode) => {
+    applyEvent: (event, borrowedEntities) => {
       let applied = false;
       set((state) => {
         const session = ensureSession(state, event.sessionId);
@@ -133,20 +135,40 @@ export function createDefaultWsStoreInitializer(): StateCreator<BaseWsStoreState
             }
           }
         }
-        // Record the resolved borrowed-node content sidecar (cross-
-        // session `entity-included{node}` citation) keyed by the cited
-        // `entity_id`, so the moderator projector can render the borrowed
-        // node's wording. Absent on every other frame — the map passes
-        // through by reference, untouched. The raw `event` still lands in
-        // `events` verbatim below (the borrowed content is a side map,
-        // never folded into the canonical event — Decision D2).
+        // Record the resolved borrowed-entity closure sidecar (cross-
+        // session `entity-included` citation of a node / edge / annotation)
+        // by folding each per-kind array into the matching
+        // `borrowed*Content` map, keyed by entity id, so the moderator
+        // projectors can render the borrowed entity and its closure. Absent
+        // on every other frame — each map passes through by reference,
+        // untouched. The raw `event` still lands in `events` verbatim below
+        // (the borrowed content is a side map, never folded into the
+        // canonical event — Decision D2). The closure carries the cited
+        // entity AND its borrowed FK members (an edge's endpoint nodes; an
+        // annotation's target node/edge), so we fold the arrays directly
+        // rather than keying off the citation event's own kind (Decision
+        // D5 — the client does no seeding-order logic).
         let nextBorrowedNodeContent = session.borrowedNodeContent;
-        if (borrowedNode !== undefined && event.kind === 'entity-included') {
-          const payload = event.payload as { entity_kind?: string; entity_id?: string };
-          if (payload.entity_kind === 'node' && payload.entity_id !== undefined) {
+        let nextBorrowedEdgeContent = session.borrowedEdgeContent;
+        let nextBorrowedAnnotationContent = session.borrowedAnnotationContent;
+        if (borrowedEntities !== undefined) {
+          const nodes = borrowedEntities.nodes;
+          if (nodes !== undefined && nodes.length > 0) {
             const mutated = new Map(session.borrowedNodeContent);
-            mutated.set(payload.entity_id, borrowedNode);
+            for (const node of nodes) mutated.set(node.id, node);
             nextBorrowedNodeContent = mutated;
+          }
+          const edges = borrowedEntities.edges;
+          if (edges !== undefined && edges.length > 0) {
+            const mutated = new Map(session.borrowedEdgeContent);
+            for (const edge of edges) mutated.set(edge.id, edge);
+            nextBorrowedEdgeContent = mutated;
+          }
+          const annotations = borrowedEntities.annotations;
+          if (annotations !== undefined && annotations.length > 0) {
+            const mutated = new Map(session.borrowedAnnotationContent);
+            for (const annotation of annotations) mutated.set(annotation.id, annotation);
+            nextBorrowedAnnotationContent = mutated;
           }
         }
         const nextSession: BaseWsSessionState = {
@@ -155,6 +177,8 @@ export function createDefaultWsStoreInitializer(): StateCreator<BaseWsStoreState
           events: [...session.events, event],
           pendingProposalFacetStatus: nextFacetStatus,
           borrowedNodeContent: nextBorrowedNodeContent,
+          borrowedEdgeContent: nextBorrowedEdgeContent,
+          borrowedAnnotationContent: nextBorrowedAnnotationContent,
         };
         applied = true;
         return {

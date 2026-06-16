@@ -476,20 +476,42 @@ export type CommitGate =
  *   from the required-voters set. When omitted, no exclusion applies
  *   (legacy behaviour; safe for facet-targeting sub-kinds and for
  *   non-axiom-mark structural sub-kinds).
+ * @param solo Optional solo-session flag (from `deriveSessionSolo`).
+ *   When `true`, the empty non-moderator set is vacuously
+ *   agreement-satisfied and the gate opens — mirroring the server's
+ *   `checkUnanimousAgreeStructural` solo short-circuit and the
+ *   facet-status Rule 7 solo corollary (ADR 0049 /
+ *   `sp_agreement_satisfied`). When omitted/`false`, an empty set
+ *   blocks with `'no-current-participants'` (a non-solo zero-debater
+ *   session is incomplete setup, not committable).
  */
 export function deriveAllAgree(
   entries: readonly ProposalFacetEntry[],
   currentParticipantIds: ReadonlySet<string>,
   proposal?: ProposalPayload,
+  solo?: boolean,
 ): CommitGate {
   // Priority 1: meta-disagreement on any entry — even if every vote is
   // `'agree'`, the proposal cannot commit until the moderator resolves
   // the meta-disagreement. Walk all entries first (the cheap structural
-  // check) so the reason wins over the per-participant checks.
+  // check) so the reason wins over the per-participant checks. Checked
+  // before the solo short-circuit below so a moderator-marked
+  // meta-disagreement still blocks a solo commit.
   for (const entry of entries) {
     if (entry.status === 'meta-disagreement') {
       return { ok: false, reason: 'proposal-meta-disagreement' };
     }
+  }
+  // Solo corollary (ADR 0049 / `sp_agreement_satisfied`): for a solo
+  // session the empty non-moderator set is vacuously satisfied, so a
+  // structural (or facet) proposal commits from the lone operator
+  // alone. Checked on the raw `currentParticipantIds` (pre-exclusion)
+  // to match the server's `checkUnanimousAgreeStructural`, which
+  // short-circuits on the empty non-moderator set when `projection.solo`
+  // BEFORE applying the axiom-mark exclusion. This keeps the client
+  // console and the server write-side gate from diverging for solo.
+  if (solo === true && currentParticipantIds.size === 0) {
+    return { ok: true };
   }
   // Apply the axiom-mark exclusion to the required set: per
   // docs/methodology.md, the declared participant doesn't vote on
@@ -559,4 +581,26 @@ export function deriveCurrentParticipants(events: readonly Event[]): ReadonlySet
     }
   }
   return current;
+}
+
+/**
+ * Walk the session's event log and report whether this is a solo-prep
+ * session, reading the `solo` flag off the replayed `session-created`
+ * event (ADR 0049 / `sp_session_solo_flag`). Mirrors the
+ * `deriveCurrentParticipants` posture — the console derives `solo` from
+ * the same `wsStore` event log the facet-status mirror walks, not from a
+ * separate session-response fetch (`sp_mod_solo_ui` Decision R0.D2).
+ *
+ * Threaded into `deriveAllAgree` so the structural-proposal commit gate
+ * honours the solo corollary (empty non-moderator set is vacuously
+ * agreement-satisfied), in lockstep with the server's
+ * `checkUnanimousAgreeStructural` and the facet-status Rule 7 solo arm.
+ */
+export function deriveSessionSolo(events: readonly Event[]): boolean {
+  for (const event of events) {
+    if (event.kind === 'session-created') {
+      return event.payload.solo === true;
+    }
+  }
+  return false;
 }

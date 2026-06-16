@@ -232,14 +232,20 @@ function makeEntityIncluded(
   } as unknown as Event;
 }
 
-describe('defaultStore — borrowedNodeContent sidecar carry (xsession_inclusion_destination_canvas_render)', () => {
-  it('records the sidecar content keyed by entity_id when an event-applied frame carries it', () => {
+const EDGE_E1 = '00000000-0000-0000-0000-0000000000e1';
+const ANNO_A1 = '00000000-0000-0000-0000-0000000000a1';
+
+describe('defaultStore — borrowedEntities closure carry (xsession_inclusion_destination_canvas_render_edge_annotation)', () => {
+  it('records the node closure keyed by id when an event-applied frame carries borrowedEntities.nodes', () => {
     const store = createDefaultWsStore();
     const event = makeEntityIncluded(1, 'node', NODE_N2);
-    const applied = store.getState().applyEvent(event, { wording: 'cited wording', kind: null });
+    const applied = store
+      .getState()
+      .applyEvent(event, { nodes: [{ id: NODE_N2, wording: 'cited wording', kind: null }] });
     expect(applied).toBe(true);
     const session = store.getState().sessionState[SESSION_ID];
     expect(session?.borrowedNodeContent.get(NODE_N2)).toEqual({
+      id: NODE_N2,
       wording: 'cited wording',
       kind: null,
     });
@@ -248,20 +254,58 @@ describe('defaultStore — borrowedNodeContent sidecar carry (xsession_inclusion
     expect(session?.events[0]).toBe(event);
   });
 
-  it('leaves borrowedNodeContent untouched for a frame without the sidecar', () => {
+  it('records an edge closure (edge + endpoint nodes) into the edge and node maps', () => {
+    const store = createDefaultWsStore();
+    const event = makeEntityIncluded(1, 'edge', EDGE_E1);
+    store.getState().applyEvent(event, {
+      nodes: [
+        { id: NODE_N1, wording: 'source', kind: null },
+        { id: NODE_N2, wording: 'target', kind: null },
+      ],
+      edges: [
+        {
+          id: EDGE_E1,
+          role: 'supports',
+          sourceNodeId: NODE_N1,
+          sourceAnnotationId: null,
+          targetNodeId: NODE_N2,
+          targetAnnotationId: null,
+        },
+      ],
+    });
+    const session = store.getState().sessionState[SESSION_ID];
+    expect(session?.borrowedEdgeContent.get(EDGE_E1)?.role).toBe('supports');
+    expect(session?.borrowedNodeContent.get(NODE_N1)?.wording).toBe('source');
+    expect(session?.borrowedNodeContent.get(NODE_N2)?.wording).toBe('target');
+  });
+
+  it('records an annotation closure (annotation + target node) into the annotation and node maps', () => {
+    const store = createDefaultWsStore();
+    const event = makeEntityIncluded(1, 'annotation', ANNO_A1);
+    store.getState().applyEvent(event, {
+      nodes: [{ id: NODE_N1, wording: 'host', kind: null }],
+      annotations: [
+        {
+          id: ANNO_A1,
+          kind: 'note',
+          content: 'a borrowed note',
+          targetNodeId: NODE_N1,
+          targetEdgeId: null,
+        },
+      ],
+    });
+    const session = store.getState().sessionState[SESSION_ID];
+    expect(session?.borrowedAnnotationContent.get(ANNO_A1)?.content).toBe('a borrowed note');
+    expect(session?.borrowedNodeContent.get(NODE_N1)?.wording).toBe('host');
+  });
+
+  it('leaves all borrowed maps untouched for a frame without the sidecar', () => {
     const store = createDefaultWsStore();
     store.getState().applyEvent(makeEntityIncluded(1, 'node', NODE_N2));
     const session = store.getState().sessionState[SESSION_ID];
     expect(session?.borrowedNodeContent.size).toBe(0);
+    expect(session?.borrowedEdgeContent.size).toBe(0);
+    expect(session?.borrowedAnnotationContent.size).toBe(0);
     expect(session?.events).toHaveLength(1);
-  });
-
-  it('ignores a sidecar on a non-entity-included event (defensive)', () => {
-    const store = createDefaultWsStore();
-    store
-      .getState()
-      .applyEvent(makeEntityRemoved(1, 'node', NODE_N2), { wording: 'unexpected', kind: null });
-    const session = store.getState().sessionState[SESSION_ID];
-    expect(session?.borrowedNodeContent.size).toBe(0);
   });
 });

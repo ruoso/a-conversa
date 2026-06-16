@@ -19,6 +19,9 @@ import type {
   DiagnosticPayload,
   ErrorPayload,
   Event,
+  EventAppliedBorrowedAnnotation,
+  EventAppliedBorrowedEdge,
+  EventAppliedBorrowedEntities,
   EventAppliedBorrowedNode,
   ProposalStatusPayload,
 } from '@a-conversa/shared-types';
@@ -80,19 +83,46 @@ export interface BaseWsSessionState {
   /** Latest diagnostic snapshot envelope, if any. */
   lastDiagnostic?: DiagnosticPayload;
   /**
-   * Resolved content for cross-session nodes cited into this session,
-   * keyed by `entity_id`. Populated by `applyEvent` from the optional
-   * `borrowedNode` sidecar on an `event-applied` frame (the WS egress
-   * hydrates it from the global `nodes` row — the canonical
-   * `entity-included` event itself carries no wording). The moderator
-   * projector reads this map to render a borrowed node through the same
-   * `StatementNode` component native nodes use; the raw `entity-included`
-   * event still lands verbatim in `events`. Empty when nothing has been
-   * cited into the session. Refinement:
+   * Resolved content for cross-session nodes cited into this session (or
+   * borrowed as the endpoint of a cited edge / the target of a cited
+   * annotation), keyed by `entity_id`. Populated by `applyEvent` from the
+   * optional `borrowedEntities.nodes` closure array on an `event-applied`
+   * frame (the WS egress hydrates it from the global `nodes` row — the
+   * canonical `entity-included` event itself carries no wording). The
+   * moderator projector reads this map to render a borrowed node through
+   * the same `StatementNode` component native nodes use; the raw
+   * `entity-included` event still lands verbatim in `events`. Empty when
+   * nothing has been cited into the session. Refinements:
    * tasks/refinements/moderator-ui/xsession_inclusion_destination_canvas_render.md
+   * (node task, Decision D2) and
+   * tasks/refinements/moderator-ui/xsession_inclusion_destination_canvas_render_edge_annotation.md
    * (Decision D2).
    */
   borrowedNodeContent: ReadonlyMap<string, EventAppliedBorrowedNode>;
+  /**
+   * Resolved content for cross-session edges cited into this session,
+   * keyed by `entity_id`. Populated by `applyEvent` from the optional
+   * `borrowedEntities.edges` closure array on an `event-applied` frame.
+   * The moderator edge projector reads this map (alongside
+   * `borrowedNodeContent` for endpoint resolution) to render a borrowed
+   * edge through the same `StatementEdge` component native edges use.
+   * Empty when no edge has been cited. Refinement:
+   * tasks/refinements/moderator-ui/xsession_inclusion_destination_canvas_render_edge_annotation.md
+   * (Decision D2).
+   */
+  borrowedEdgeContent: ReadonlyMap<string, EventAppliedBorrowedEdge>;
+  /**
+   * Resolved content for cross-session annotations cited into this
+   * session, keyed by `entity_id`. Populated by `applyEvent` from the
+   * optional `borrowedEntities.annotations` closure array on an
+   * `event-applied` frame. The moderator annotation projector reads this
+   * map to render a borrowed annotation through the same `AnnotationBadge`
+   * / `AnnotationHostEdge` components native annotations use. Empty when
+   * no annotation has been cited. Refinement:
+   * tasks/refinements/moderator-ui/xsession_inclusion_destination_canvas_render_edge_annotation.md
+   * (Decision D2).
+   */
+  borrowedAnnotationContent: ReadonlyMap<string, EventAppliedBorrowedAnnotation>;
 }
 
 /**
@@ -130,15 +160,15 @@ export interface BaseWsStoreState {
    * (replay-vs-live overlap) are dropped silently. Returns `true` when
    * the event was actually applied, `false` when it was deduped.
    *
-   * `borrowedNode` is the optional resolved-content sidecar from the
-   * `event-applied` frame: when present (a cross-session
-   * `entity-included{node}` citation), the event's `entity_id` →
-   * `borrowedNode` mapping is recorded in `borrowedNodeContent` so the
-   * projector can render the borrowed node's wording. Absent for every
-   * other frame, leaving the map untouched. The raw `event` is stored in
-   * `events` verbatim either way.
+   * `borrowedEntities` is the optional resolved-content closure sidecar
+   * from the `event-applied` frame: when present (a cross-session
+   * `entity-included` citation of a node / edge / annotation), each
+   * per-kind array is folded into the matching `borrowed*Content` map
+   * keyed by entity id, so the projectors can render the borrowed entity
+   * and its closure. Absent for every other frame, leaving the maps
+   * untouched. The raw `event` is stored in `events` verbatim either way.
    */
-  applyEvent: (event: Event, borrowedNode?: EventAppliedBorrowedNode) => boolean;
+  applyEvent: (event: Event, borrowedEntities?: EventAppliedBorrowedEntities) => boolean;
   /** Replace per-session state from a `snapshot-state` payload. */
   applySnapshot: (sessionId: string, sequence: number) => void;
   /** Record a `proposal-status` envelope. */

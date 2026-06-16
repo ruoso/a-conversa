@@ -70,6 +70,7 @@ import { projectVotesByProposal } from '../graph/selectors';
 import {
   deriveAllAgree,
   deriveCurrentParticipants,
+  deriveSessionSolo,
   derivePerProposalFacets,
   type CommitGateReason,
   type VotesByProposalIndex,
@@ -313,6 +314,7 @@ function PendingProposalRow(props: {
   readonly votesByFacetIndex: VotesByFacetIndex;
   readonly votesByProposalIndex: VotesByProposalIndex;
   readonly currentParticipantIds: ReadonlySet<string>;
+  readonly solo: boolean;
   readonly connectionOpen: boolean;
   readonly isSelected: boolean;
 }): ReactElement {
@@ -325,6 +327,7 @@ function PendingProposalRow(props: {
     votesByFacetIndex,
     votesByProposalIndex,
     currentParticipantIds,
+    solo,
     connectionOpen,
     isSelected,
   } = props;
@@ -364,7 +367,7 @@ function PendingProposalRow(props: {
   // (per commit `421353f`).
   const gate = !connectionOpen
     ? ({ ok: false, reason: 'session-not-connected' } as const)
-    : deriveAllAgree(entries, currentParticipantIds, row.proposal);
+    : deriveAllAgree(entries, currentParticipantIds, row.proposal, solo);
 
   // Per `pf_mod_pending_proposals_pane_facet_keyed` + ADR 0030 §2 + §9
   // the commit hook is bound to the row's commit-target: facet-arm for
@@ -689,6 +692,13 @@ export function PendingProposalsPane(props: PendingProposalsPaneProps): ReactEle
   // computation per render.
   const currentParticipantIds = useMemo(() => deriveCurrentParticipants(events ?? []), [events]);
 
+  // Per ADR 0049 / `sp_agreement_satisfied` — a solo-prep session's empty
+  // non-moderator set is vacuously agreement-satisfied, so the commit gate
+  // opens for the lone operator. Derived from the same `events` log; fed to
+  // `deriveAllAgree` (and `matchesProposalFilter`'s "Ready" arm) so the
+  // structural-proposal commit button matches the server write-side gate.
+  const solo = useMemo(() => deriveSessionSolo(events ?? []), [events]);
+
   // The outer connection-status gate (Decision §1.b) is read from the
   // top-level WS store; threaded down so each row's button surfaces a
   // uniform `data-commit-gate-reason="session-not-connected"` when the
@@ -760,6 +770,7 @@ export function PendingProposalsPane(props: PendingProposalsPaneProps): ReactEle
         votesByFacetIndex,
         facetStatusIndex,
         votesByProposalIndex,
+        solo,
       ),
     );
   }, [
@@ -769,6 +780,7 @@ export function PendingProposalsPane(props: PendingProposalsPaneProps): ReactEle
     votesByFacetIndex,
     votesByProposalIndex,
     facetStatusIndex,
+    solo,
   ]);
 
   const resolvedNowMs = nowMs ?? Date.now();
@@ -886,6 +898,7 @@ export function PendingProposalsPane(props: PendingProposalsPaneProps): ReactEle
               votesByFacetIndex={votesByFacetIndex}
               votesByProposalIndex={votesByProposalIndex}
               currentParticipantIds={currentParticipantIds}
+              solo={solo}
               connectionOpen={connectionOpen}
               isSelected={row.proposalEventId === selectedProposalId}
             />

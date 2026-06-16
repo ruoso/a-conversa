@@ -54,6 +54,8 @@
 
 import { z } from 'zod';
 
+import { annotationKindSchema, edgeRoleSchema } from './events/enums.js';
+import type { AnnotationKind, EdgeRole } from './events/enums.js';
 import {
   eventEnvelopeSchema,
   proposalPayloadSchema,
@@ -1379,30 +1381,47 @@ export type SnapshotLabeledAckPayload = z.infer<typeof snapshotLabeledAckPayload
 // session per-connection FIFO). Cross-session ordering is NOT
 // guaranteed; subscribers care only about their own session's stream.
 
-// **Borrowed-node sidecar (cross-session citation render).** When the
-// appended event is an `entity-included` citation of a *node* borrowed
-// from another session, the canonical event carries only
-// `{ entity_kind, entity_id, included_by, included_at }` — no wording,
-// no classification (the content lives only in the global `nodes`
-// table). The moderator operate console renders client-side from the WS
-// event log, so it cannot resolve that content. `borrowedNode` is the
-// OPTIONAL resolved-content sidecar the WS egress attaches at hydration
-// time so the destination canvas can render the cited node through the
-// same `StatementNode` component native nodes use. It carries only the
-// minimal fields the renderer needs (`wording`, `kind`). The field is
-// resolved data ATTACHED TO THE FRAME, never folded into the stored
-// `event` (which stays canonical per the cross-session render-loader's
-// D1). It is absent on every non-`entity-included` frame and on native
-// (non-borrowed) inclusions, so existing clients that ignore it — and
-// existing frames that predate it — validate unchanged. Refinement:
+// **Borrowed-entity closure sidecar (cross-session citation render).**
+// When the appended event is an `entity-included` citation of a node /
+// edge / annotation borrowed from another session, the canonical event
+// carries only `{ entity_kind, entity_id, included_by, included_at }` —
+// no wording, role, content, or endpoints (those live only in the global
+// `nodes` / `edges` / `annotations` tables). The moderator operate
+// console renders client-side from the WS event log, so it cannot
+// resolve that content. `borrowedEntities` is the OPTIONAL
+// resolved-content sidecar the WS egress attaches at hydration time so
+// the destination canvas can render the cited entity through the same
+// `StatementNode` / `StatementEdge` / `AnnotationBadge` components native
+// entities use.
+//
+// **It carries a CLOSURE, not a single entity** (Decision D1). A cited
+// edge resolves to the edge PLUS its borrowed endpoint nodes; a cited
+// annotation to its borrowed target node/edge (and that edge's
+// endpoints) — a set, never one entity. So the sidecar is generalized
+// from the node task's singular `borrowedNode?` to per-kind arrays under
+// `borrowedEntities?`, mirroring the server's already-unified
+// `BorrowedEntities` shape (the loader's D1). Each array element carries
+// only the minimal fields its renderer needs.
+//
+// The field is resolved data ATTACHED TO THE FRAME, never folded into
+// the stored `event` (which stays canonical per the cross-session
+// render-loader's D1). It is absent on every non-`entity-included` frame
+// and on native (non-borrowed) inclusions, so existing clients that
+// ignore it — and existing frames that predate it — validate unchanged.
+// Refinements:
 // tasks/refinements/moderator-ui/xsession_inclusion_destination_canvas_render.md
+// (node task, Decision D1) and
+// tasks/refinements/moderator-ui/xsession_inclusion_destination_canvas_render_edge_annotation.md
 // (Decision D1).
 export const eventAppliedBorrowedNodeSchema = z.object({
+  id: z.string(),
   wording: z.string(),
   kind: statementKindSchema.nullable(),
 });
 
 export type EventAppliedBorrowedNode = {
+  /** The borrowed node's global id (the closure-map key on the client). */
+  id: string;
   /** Resolved wording from the global `nodes` row. */
   wording: string;
   /**
@@ -1414,21 +1433,78 @@ export type EventAppliedBorrowedNode = {
   kind: StatementKind | null;
 };
 
+export const eventAppliedBorrowedEdgeSchema = z.object({
+  id: z.string(),
+  role: edgeRoleSchema,
+  sourceNodeId: z.string().nullable(),
+  sourceAnnotationId: z.string().nullable(),
+  targetNodeId: z.string().nullable(),
+  targetAnnotationId: z.string().nullable(),
+});
+
+export type EventAppliedBorrowedEdge = {
+  /** The borrowed edge's global id (the closure-map key on the client). */
+  id: string;
+  /** Edge role from the global `edges` row. */
+  role: EdgeRole;
+  /** Polymorphic endpoint refs — each slot is a node id XOR an annotation id. */
+  sourceNodeId: string | null;
+  sourceAnnotationId: string | null;
+  targetNodeId: string | null;
+  targetAnnotationId: string | null;
+};
+
+export const eventAppliedBorrowedAnnotationSchema = z.object({
+  id: z.string(),
+  kind: annotationKindSchema,
+  content: z.string(),
+  targetNodeId: z.string().nullable(),
+  targetEdgeId: z.string().nullable(),
+});
+
+export type EventAppliedBorrowedAnnotation = {
+  /** The borrowed annotation's global id (the closure-map key on the client). */
+  id: string;
+  /** Annotation kind from the global `annotations` row. */
+  kind: AnnotationKind;
+  /** Annotation content from the global `annotations` row. */
+  content: string;
+  /** Polymorphic target ref — a node id XOR an edge id. */
+  targetNodeId: string | null;
+  targetEdgeId: string | null;
+};
+
+export const eventAppliedBorrowedEntitiesSchema = z.object({
+  nodes: z.array(eventAppliedBorrowedNodeSchema).optional(),
+  edges: z.array(eventAppliedBorrowedEdgeSchema).optional(),
+  annotations: z.array(eventAppliedBorrowedAnnotationSchema).optional(),
+});
+
+export type EventAppliedBorrowedEntities = {
+  /** Borrowed nodes — the cited node and/or every borrowed endpoint/target node. */
+  nodes?: EventAppliedBorrowedNode[];
+  /** Borrowed edges — the cited edge and/or an annotation's borrowed target edge. */
+  edges?: EventAppliedBorrowedEdge[];
+  /** Borrowed annotations — the cited annotation. */
+  annotations?: EventAppliedBorrowedAnnotation[];
+};
+
 export const eventAppliedPayloadSchema = z.object({
   event: eventEnvelopeSchema,
-  borrowedNode: eventAppliedBorrowedNodeSchema.optional(),
+  borrowedEntities: eventAppliedBorrowedEntitiesSchema.optional(),
 });
 
 export type EventAppliedPayload = {
   /** The appended event — same shape `events.ts` owns. */
   event: Event;
   /**
-   * Optional resolved content for a borrowed cross-session node cited by
-   * an `entity-included` event. Present only when `event.kind ===
-   * 'entity-included'`, `event.payload.entity_kind === 'node'`, and the
-   * id is borrowed (no native `node-created` in this session's log).
+   * Optional resolved-content closure for a borrowed cross-session
+   * entity cited by an `entity-included` event — the cited entity plus
+   * every borrowed member of its FK closure the renderers need. Present
+   * only when `event.kind === 'entity-included'` and the cited id is
+   * borrowed (no native `*-created` in this session's log).
    */
-  borrowedNode?: EventAppliedBorrowedNode;
+  borrowedEntities?: EventAppliedBorrowedEntities;
 };
 
 // -- error payload -------------------------------------------------

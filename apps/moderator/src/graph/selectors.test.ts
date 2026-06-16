@@ -38,7 +38,14 @@
 
 import { describe, expect, it } from 'vitest';
 import { MarkerType, type Node } from 'reactflow';
-import type { AnnotationKind, EdgeRole, Event } from '@a-conversa/shared-types';
+import type {
+  AnnotationKind,
+  EdgeRole,
+  Event,
+  EventAppliedBorrowedAnnotation,
+  EventAppliedBorrowedEdge,
+  EventAppliedBorrowedNode,
+} from '@a-conversa/shared-types';
 
 import { AXIOM_MARK_PALETTE_SIZE, EMPTY_ANNOTATIONS, axiomMarkColorFor } from '@a-conversa/shell';
 
@@ -136,6 +143,27 @@ function makeEntityRemoved(opts: {
       entity_id: opts.entityId,
       removed_by: ACTOR,
       removed_at: '2026-05-11T00:00:00.000Z',
+    },
+    createdAt: '2026-05-11T00:00:00.000Z',
+  };
+}
+
+function makeEntityIncluded(opts: {
+  sequence: number;
+  entityKind: 'node' | 'edge' | 'annotation';
+  entityId: string;
+}): Event {
+  return {
+    id: `00000000-0000-4000-8000-${(0x500 + opts.sequence).toString(16).padStart(12, '0')}`,
+    sessionId: SESSION,
+    sequence: opts.sequence,
+    kind: 'entity-included',
+    actor: ACTOR,
+    payload: {
+      entity_kind: opts.entityKind,
+      entity_id: opts.entityId,
+      included_by: ACTOR,
+      included_at: '2026-05-11T00:00:00.000Z',
     },
     createdAt: '2026-05-11T00:00:00.000Z',
   };
@@ -822,6 +850,127 @@ describe('selectEdgesForSession', () => {
   });
 });
 
+describe('selectEdgesForSession — borrowed cross-session edge rendering (xsession_inclusion_destination_canvas_render_edge_annotation)', () => {
+  const SRC = '00000000-0000-4000-8000-0000000000b1';
+  const TGT = '00000000-0000-4000-8000-0000000000b2';
+  const EDGE_ID = '00000000-0000-4000-8000-0000000000be';
+
+  const borrowedEdge: EventAppliedBorrowedEdge = {
+    id: EDGE_ID,
+    role: 'rebuts',
+    sourceNodeId: SRC,
+    sourceAnnotationId: null,
+    targetNodeId: TGT,
+    targetAnnotationId: null,
+  };
+  const borrowedNodes = new Map<string, EventAppliedBorrowedNode>([
+    [SRC, { id: SRC, wording: 'borrowed source', kind: null }],
+    [TGT, { id: TGT, wording: 'borrowed target', kind: null }],
+  ]);
+
+  it('emits a StatementEdge from a borrowed edge with both endpoints in the borrowed-node map', () => {
+    const state = makeState([
+      makeEntityIncluded({ sequence: 1, entityKind: 'edge', entityId: EDGE_ID }),
+    ]);
+    const edges = selectEdgesForSession(
+      state,
+      SESSION,
+      undefined,
+      new Map([[EDGE_ID, borrowedEdge]]),
+      borrowedNodes,
+    );
+    expect(edges).toHaveLength(1);
+    expect(edges[0]?.id).toBe(EDGE_ID);
+    expect(edges[0]?.source).toBe(SRC);
+    expect(edges[0]?.target).toBe(TGT);
+    expect(edges[0]?.type).toBe('statement');
+    // Role follows the borrowed-edge sidecar (Constraint 7).
+    expect(edges[0]?.data?.role).toBe('rebuts');
+    expect(edges[0]?.data?.sourceWording).toBe('borrowed source');
+    expect(edges[0]?.data?.targetWording).toBe('borrowed target');
+  });
+
+  it('resolves a borrowed edge endpoint that is a NATIVE node in this session', () => {
+    const state = makeState([
+      makeNodeCreated(1, SRC),
+      makeEntityIncluded({ sequence: 2, entityKind: 'edge', entityId: EDGE_ID }),
+    ]);
+    const edges = selectEdgesForSession(
+      state,
+      SESSION,
+      undefined,
+      new Map([[EDGE_ID, borrowedEdge]]),
+      // Only the target is borrowed; the source is the native node above.
+      new Map<string, EventAppliedBorrowedNode>([
+        [TGT, { id: TGT, wording: 'borrowed target', kind: null }],
+      ]),
+    );
+    expect(edges).toHaveLength(1);
+    expect(edges[0]?.source).toBe(SRC);
+  });
+
+  it('emits nothing when the borrowed-edge map is empty (back-compat default)', () => {
+    const state = makeState([
+      makeEntityIncluded({ sequence: 1, entityKind: 'edge', entityId: EDGE_ID }),
+    ]);
+    expect(selectEdgesForSession(state, SESSION)).toEqual([]);
+  });
+
+  it('emits nothing when an endpoint is neither native nor in the borrowed-node map (Constraint 6)', () => {
+    const state = makeState([
+      makeEntityIncluded({ sequence: 1, entityKind: 'edge', entityId: EDGE_ID }),
+    ]);
+    const edges = selectEdgesForSession(
+      state,
+      SESSION,
+      undefined,
+      new Map([[EDGE_ID, borrowedEdge]]),
+      // Only the source is resolvable; the target is missing.
+      new Map<string, EventAppliedBorrowedNode>([
+        [SRC, { id: SRC, wording: 'borrowed source', kind: null }],
+      ]),
+    );
+    expect(edges).toEqual([]);
+  });
+
+  it('drops a borrowed edge retracted by a later entity-removed(edge)', () => {
+    const state = makeState([
+      makeEntityIncluded({ sequence: 1, entityKind: 'edge', entityId: EDGE_ID }),
+      makeEntityRemoved({ sequence: 2, entityKind: 'edge', entityId: EDGE_ID }),
+    ]);
+    const edges = selectEdgesForSession(
+      state,
+      SESSION,
+      undefined,
+      new Map([[EDGE_ID, borrowedEdge]]),
+      borrowedNodes,
+    );
+    expect(edges).toEqual([]);
+  });
+
+  it('leaves native edge-created rendering unchanged when a borrowed-edge map is also supplied', () => {
+    const state = makeState([
+      makeEdgeCreated({
+        sequence: 1,
+        edgeId: 'native-edge',
+        role: 'supports',
+        source: SRC,
+        target: TGT,
+      }),
+    ]);
+    const edges = selectEdgesForSession(
+      state,
+      SESSION,
+      undefined,
+      new Map([[EDGE_ID, borrowedEdge]]),
+      borrowedNodes,
+    );
+    // Only the native edge renders; the borrowed edge has no
+    // entity-included event in this log.
+    expect(edges.map((e) => e.id)).toEqual(['native-edge']);
+  });
+});
+
 // -- selectAnnotations wrapper --------------------------------------
 //
 // The annotation projection trio (`projectAnnotations` /
@@ -1053,6 +1202,62 @@ describe('projectModeratorAnnotations', () => {
     ];
     const annotations = projectModeratorAnnotations(events);
     expect(annotations.map((a) => a.id)).toEqual(['anno-1', 'anno-2']);
+  });
+
+  it('renders a borrowed annotation from an entity-included{annotation} event (D4)', () => {
+    const ANNO_ID = '00000000-0000-4000-8000-0000000000a1';
+    const HOST = '00000000-0000-4000-8000-0000000000b1';
+    const events: Event[] = [
+      makeEntityIncluded({ sequence: 1, entityKind: 'annotation', entityId: ANNO_ID }),
+    ];
+    const borrowed = new Map<string, EventAppliedBorrowedAnnotation>([
+      [
+        ANNO_ID,
+        {
+          id: ANNO_ID,
+          kind: 'reframe',
+          content: 'a borrowed note',
+          targetNodeId: HOST,
+          targetEdgeId: null,
+        },
+      ],
+    ]);
+    const annotations = projectModeratorAnnotations(events, borrowed);
+    expect(annotations).toHaveLength(1);
+    expect(annotations[0]?.id).toBe(ANNO_ID);
+    expect(annotations[0]?.kind).toBe('reframe');
+    expect(annotations[0]?.content).toBe('a borrowed note');
+    expect(annotations[0]?.targetNodeId).toBe(HOST);
+  });
+
+  it('appends nothing for an entity-included{annotation} when the borrowed map is empty (back-compat)', () => {
+    const ANNO_ID = '00000000-0000-4000-8000-0000000000a1';
+    const events: Event[] = [
+      makeEntityIncluded({ sequence: 1, entityKind: 'annotation', entityId: ANNO_ID }),
+    ];
+    expect(projectModeratorAnnotations(events)).toEqual([]);
+  });
+
+  it('drops a borrowed annotation later retracted by entity-removed(annotation)', () => {
+    const ANNO_ID = '00000000-0000-4000-8000-0000000000a1';
+    const HOST = '00000000-0000-4000-8000-0000000000b1';
+    const events: Event[] = [
+      makeEntityIncluded({ sequence: 1, entityKind: 'annotation', entityId: ANNO_ID }),
+      makeEntityRemoved({ sequence: 2, entityKind: 'annotation', entityId: ANNO_ID }),
+    ];
+    const borrowed = new Map<string, EventAppliedBorrowedAnnotation>([
+      [
+        ANNO_ID,
+        {
+          id: ANNO_ID,
+          kind: 'note',
+          content: 'gone',
+          targetNodeId: HOST,
+          targetEdgeId: null,
+        },
+      ],
+    ]);
+    expect(projectModeratorAnnotations(events, borrowed)).toEqual([]);
   });
 });
 

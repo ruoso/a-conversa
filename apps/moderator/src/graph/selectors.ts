@@ -24,7 +24,13 @@
 // it can do the per-target annotation enrichment in a single pass.
 
 import { MarkerType, type Edge, type EdgeMarker, type Node } from 'reactflow';
-import type { EdgeRole, Event } from '@a-conversa/shared-types';
+import type {
+  EdgeRole,
+  Event,
+  EventAppliedBorrowedAnnotation,
+  EventAppliedBorrowedEdge,
+  EventAppliedBorrowedNode,
+} from '@a-conversa/shared-types';
 
 import { ANNOTATION_HOST_EDGE_TYPE, type AnnotationHostEdgeData } from './AnnotationHostEdge.js';
 import {
@@ -66,6 +72,17 @@ import {
 } from '@a-conversa/shell';
 
 import type { WsState } from '../ws/wsStore.js';
+
+/**
+ * Stable empty borrowed-entity closure maps — the back-compat default
+ * for every projector argument so existing call sites and unit fixtures
+ * (which never received a cross-session citation sidecar) are unaffected.
+ * Refinement: xsession_inclusion_destination_canvas_render_edge_annotation
+ * (Decision D2 — the closure rides in as optional projector arguments).
+ */
+const EMPTY_BORROWED_NODES: ReadonlyMap<string, EventAppliedBorrowedNode> = new Map();
+const EMPTY_BORROWED_EDGES: ReadonlyMap<string, EventAppliedBorrowedEdge> = new Map();
+const EMPTY_BORROWED_ANNOTATIONS: ReadonlyMap<string, EventAppliedBorrowedAnnotation> = new Map();
 
 /**
  * Discriminator for an edge endpoint — whether the id on the carriage
@@ -633,7 +650,13 @@ export function projectSnapshots(events: readonly Event[]): Snapshot[] {
  * untouched by this moderator-only correctness fix. Pinned by a unit test
  * against a synthesized event.
  */
-export function projectModeratorAnnotations(events: readonly Event[]): Annotation[] {
+export function projectModeratorAnnotations(
+  events: readonly Event[],
+  borrowedAnnotations: ReadonlyMap<
+    string,
+    EventAppliedBorrowedAnnotation
+  > = EMPTY_BORROWED_ANNOTATIONS,
+): Annotation[] {
   const removedAnnotationIds = new Set<string>();
   for (const event of events) {
     if (event.kind === 'entity-removed' && event.payload.entity_kind === 'annotation') {
@@ -641,6 +664,38 @@ export function projectModeratorAnnotations(events: readonly Event[]): Annotatio
     }
   }
   const annotations = projectAnnotations(events);
+  // Borrowed-annotation arm (cross-session citation render): an
+  // `entity-included{annotation}` event names only the annotation id; its
+  // kind / content / target live in the global `annotations` row, resolved
+  // at the WS egress and delivered via the `borrowedAnnotations` closure
+  // map. With the id present, append a synthesized `Annotation` (rendered
+  // identically to a native one once its target is present) so the badge /
+  // host-edge projectors pick it up. Empty map (the back-compat default,
+  // or a native inclusion) → nothing is appended, mirroring the node arm
+  // in `projectNodes`. `createdBy` / `createdAt` are absent from the
+  // minimal wire shape and unused by the badge renderer, so they carry the
+  // empty string. Refinement:
+  // xsession_inclusion_destination_canvas_render_edge_annotation (D4).
+  if (borrowedAnnotations.size > 0) {
+    const seen = new Set(annotations.map((annotation) => annotation.id));
+    for (const event of events) {
+      if (event.kind !== 'entity-included' || event.payload.entity_kind !== 'annotation') continue;
+      const id = event.payload.entity_id;
+      if (seen.has(id)) continue;
+      const borrowed = borrowedAnnotations.get(id);
+      if (borrowed === undefined) continue;
+      annotations.push({
+        id: borrowed.id,
+        kind: borrowed.kind,
+        content: borrowed.content,
+        targetNodeId: borrowed.targetNodeId,
+        targetEdgeId: borrowed.targetEdgeId,
+        createdBy: '',
+        createdAt: '',
+      });
+      seen.add(id);
+    }
+  }
   if (removedAnnotationIds.size === 0) return annotations;
   return annotations.filter((annotation) => !removedAnnotationIds.has(annotation.id));
 }
@@ -664,10 +719,16 @@ export function selectEdgesForSession(
   state: WsState,
   sessionId: string,
   highlights: DiagnosticHighlightIndex = EMPTY_DIAGNOSTIC_HIGHLIGHTS,
+  borrowedEdges: ReadonlyMap<string, EventAppliedBorrowedEdge> = EMPTY_BORROWED_EDGES,
+  borrowedNodes: ReadonlyMap<string, EventAppliedBorrowedNode> = EMPTY_BORROWED_NODES,
+  borrowedAnnotations: ReadonlyMap<
+    string,
+    EventAppliedBorrowedAnnotation
+  > = EMPTY_BORROWED_ANNOTATIONS,
 ): Edge<StatementEdgeData>[] {
   const session = state.sessionState[sessionId];
   if (!session) return [];
-  const annotations = projectModeratorAnnotations(session.events);
+  const annotations = projectModeratorAnnotations(session.events, borrowedAnnotations);
   const promotedAnnotationIds = computeAnnotationsAsEndpoints(session.events);
   const annotationsByEdge = groupAnnotationsByEdge(
     promotedAnnotationIds.size === 0
@@ -720,6 +781,82 @@ export function selectEdgesForSession(
   // parent. Refinement: `mod_decompose_split_parent_visibility`.
   const supersededNodeIds = computeSupersededNodeIds(session.events);
   const out: Edge<StatementEdgeData>[] = [];
+  // Edge ids already emitted by the native `edge-created` arm — the
+  // borrowed-edge arm below skips an id a native edge already rendered
+  // (first emission wins, mirroring the node projector's dedup).
+  const emittedEdgeIds = new Set<string>();
+  // Shared `StatementEdge` emitter for the native `edge-created` arm and
+  // the borrowed `entity-included{edge}` arm — both render through the SAME
+  // `<StatementEdge>` component (Decision D3), the only difference being
+  // where the role / endpoint refs come from (the `edge-created` payload
+  // vs. the borrowed-edge sidecar). Closes over the up-front enrichment
+  // indices (annotations-by-edge, facet statuses, diagnostic highlights).
+  const pushEdge = (
+    edgeId: string,
+    role: EdgeRole,
+    sourceId: string,
+    targetId: string,
+    sourceKind: EdgeEndpointKind,
+    targetKind: EdgeEndpointKind,
+    sourceWording: string,
+    targetWording: string,
+  ): void => {
+    const annotations = annotationsByEdge.get(edgeId) ?? EMPTY_ANNOTATIONS;
+    const facetStatuses = facetStatusIndex.edges.get(edgeId) ?? EMPTY_FACET_STATUSES;
+    const diagnosticHighlight = highlights.edges.get(edgeId);
+    const data: StatementEdgeData =
+      diagnosticHighlight === undefined
+        ? {
+            role,
+            annotations,
+            facetStatuses,
+            sourceId,
+            targetId,
+            sourceKind,
+            targetKind,
+            sourceWording,
+            targetWording,
+          }
+        : {
+            role,
+            annotations,
+            facetStatuses,
+            diagnosticHighlight,
+            sourceId,
+            targetId,
+            sourceKind,
+            targetKind,
+            sourceWording,
+            targetWording,
+          };
+    // Directional arrow marker. Edges in the methodology are inherently
+    // directional ("statement A `supports` statement B" reads source →
+    // target); the moderator canvas must surface that direction visually
+    // so the role label is not parsed as a symmetric label. ReactFlow
+    // only auto-generates `<marker>` defs for the values it finds on
+    // `edge.markerEnd`, so the field is attached here on the projection
+    // (the consuming `<StatementEdge>` threads it into `<BaseEdge>`).
+    //
+    // Arrow color matches the per-state stroke override in
+    // `<StatementEdge>` so the arrowhead reads as the same signal as the
+    // stroke (`#e11d48` for disputed, `#7c3aed` for meta-disagreement);
+    // every other substance state uses the default arrow color.
+    const markerEnd: EdgeMarker =
+      facetStatuses.substance === 'disputed'
+        ? { type: MarkerType.ArrowClosed, color: '#e11d48' }
+        : facetStatuses.substance === 'meta-disagreement'
+          ? { type: MarkerType.ArrowClosed, color: '#7c3aed' }
+          : { type: MarkerType.ArrowClosed };
+    out.push({
+      id: edgeId,
+      source: sourceId,
+      target: targetId,
+      type: 'statement',
+      markerEnd,
+      data,
+    });
+    emittedEdgeIds.add(edgeId);
+  };
   for (const event of session.events) {
     if (event.kind !== 'edge-created') continue;
     // Skip edges retracted by a later `entity-removed` (a withdrawn
@@ -764,13 +901,6 @@ export function selectEdgesForSession(
       event.payload.source_node_id !== undefined ? 'node' : 'annotation';
     const targetKind: EdgeEndpointKind =
       event.payload.target_node_id !== undefined ? 'node' : 'annotation';
-    const annotations = annotationsByEdge.get(event.payload.edge_id) ?? EMPTY_ANNOTATIONS;
-    const facetStatuses = facetStatusIndex.edges.get(event.payload.edge_id) ?? EMPTY_FACET_STATUSES;
-    // Per-edge diagnostic-highlight enrichment from the precomputed
-    // index. Refinement: `mod_diagnostic_highlighting`. Absent ids
-    // resolve to `undefined`, which the consumer (`<StatementEdge>`)
-    // reads as "no halo".
-    const diagnosticHighlight = highlights.edges.get(event.payload.edge_id);
     // Edge endpoint wordings. Refinement: `mod_hover_details`. The
     // `'—'` em-dash fallback is the documented behaviour for an
     // endpoint id whose node-created event hasn't been seen yet — or
@@ -780,69 +910,65 @@ export function selectEdgesForSession(
     // the popover renderer's null-check surface stays small.
     const sourceWording = wordingByNodeId.get(sourceId) ?? '—';
     const targetWording = wordingByNodeId.get(targetId) ?? '—';
-    // Per `pf_mod_facet_name_widen_shape`: the moderator's local
-    // `FacetName` mirror is now 4-valued (matching the wire-level enum),
-    // so `<StatementEdge>` reads the shape-facet status directly off the
-    // canonical `facetStatuses.shape` slot. The narrow
-    // `deriveEdgeShapeStatus` helper that previously populated a
-    // `shapeStatus` carriage field is retired; the gate for
-    // `<EdgeShapeCommitAffordance>` reads `facetStatuses.shape === 'agreed'`
-    // off the same record that drives the substance affordance gate.
-    const data: StatementEdgeData =
-      diagnosticHighlight === undefined
-        ? {
-            role: event.payload.role,
-            annotations,
-            facetStatuses,
-            sourceId,
-            targetId,
-            sourceKind,
-            targetKind,
-            sourceWording,
-            targetWording,
-          }
-        : {
-            role: event.payload.role,
-            annotations,
-            facetStatuses,
-            diagnosticHighlight,
-            sourceId,
-            targetId,
-            sourceKind,
-            targetKind,
-            sourceWording,
-            targetWording,
-          };
-    // Directional arrow marker. Edges in the methodology are inherently
-    // directional ("statement A `supports` statement B" reads source →
-    // target); the moderator canvas must surface that direction visually
-    // so the role label is not parsed as a symmetric label. ReactFlow
-    // only auto-generates `<marker>` defs for the values it finds on
-    // `edge.markerEnd`, so the field is attached here on the projection
-    // (the consuming `<StatementEdge>` threads it into `<BaseEdge>`).
-    //
-    // Arrow color matches the per-state stroke override in
-    // `<StatementEdge>` so the arrowhead reads as the same signal as the
-    // stroke (`#e11d48` for disputed, `#7c3aed` for meta-disagreement);
-    // every other substance state uses the default arrow color so the
-    // baseline / proposed / agreed / committed / withdrawn arrows match
-    // the BaseEdge default stroke. Parallels the participant Cytoscape
-    // surface, which already wires per-state `target-arrow-color` next to
-    // `line-color` (apps/participant/src/graph/GraphView.tsx).
-    const markerEnd: EdgeMarker =
-      facetStatuses.substance === 'disputed'
-        ? { type: MarkerType.ArrowClosed, color: '#e11d48' }
-        : facetStatuses.substance === 'meta-disagreement'
-          ? { type: MarkerType.ArrowClosed, color: '#7c3aed' }
-          : { type: MarkerType.ArrowClosed };
-    out.push({
-      id: event.payload.edge_id,
-      source: sourceId,
-      target: targetId,
-      type: 'statement',
-      markerEnd,
-      data,
-    });
+    pushEdge(
+      event.payload.edge_id,
+      event.payload.role,
+      sourceId,
+      targetId,
+      sourceKind,
+      targetKind,
+      sourceWording,
+      targetWording,
+    );
+  }
+  // Borrowed-edge arm (cross-session citation render, Decision D3): an
+  // `entity-included{edge}` event names only the edge id; its role and
+  // polymorphic endpoint refs live in the global `edges` row, resolved at
+  // the WS egress and delivered via the `borrowedEdges` closure map. With
+  // the id present AND both endpoints renderable (a native node — seen in
+  // `wordingByNodeId` — or a borrowed node present in `borrowedNodes`), the
+  // borrowed edge renders through the SAME `<StatementEdge>` component as a
+  // native edge. Empty map (the back-compat default, or a native
+  // inclusion) → nothing emitted, exactly as today. An unresolvable
+  // endpoint → nothing emitted (Constraint 6): the node projector never
+  // emits that endpoint, so the edge would dangle.
+  if (borrowedEdges.size > 0) {
+    const isRenderableNode = (id: string): boolean =>
+      wordingByNodeId.has(id) || borrowedNodes.has(id);
+    for (const event of session.events) {
+      if (event.kind !== 'entity-included' || event.payload.entity_kind !== 'edge') continue;
+      const edgeId = event.payload.entity_id;
+      if (removedEdgeIds.has(edgeId)) continue;
+      if (emittedEdgeIds.has(edgeId)) continue;
+      const borrowed = borrowedEdges.get(edgeId);
+      if (borrowed === undefined) continue;
+      const sourceId = borrowed.sourceNodeId ?? borrowed.sourceAnnotationId;
+      const targetId = borrowed.targetNodeId ?? borrowed.targetAnnotationId;
+      if (sourceId === null || targetId === null) continue;
+      // Only node endpoints are resolvable on the destination canvas for a
+      // borrowed edge (Constraint 6); an annotation-endpoint borrowed edge
+      // resolves to neither a native nor a borrowed node and is skipped.
+      if (!isRenderableNode(sourceId) || !isRenderableNode(targetId)) continue;
+      if (supersededNodeIds.has(sourceId) || supersededNodeIds.has(targetId)) continue;
+      const sourceKind: EdgeEndpointKind = borrowed.sourceNodeId !== null ? 'node' : 'annotation';
+      const targetKind: EdgeEndpointKind = borrowed.targetNodeId !== null ? 'node' : 'annotation';
+      // Borrowed-endpoint wording falls back to the borrowed-node map when
+      // the endpoint is not a native `node-created` in this session's log.
+      const sourceWording =
+        wordingByNodeId.get(sourceId) ?? borrowedNodes.get(sourceId)?.wording ?? '—';
+      const targetWording =
+        wordingByNodeId.get(targetId) ?? borrowedNodes.get(targetId)?.wording ?? '—';
+      pushEdge(
+        edgeId,
+        borrowed.role,
+        sourceId,
+        targetId,
+        sourceKind,
+        targetKind,
+        sourceWording,
+        targetWording,
+      );
+    }
   }
   return out;
 }

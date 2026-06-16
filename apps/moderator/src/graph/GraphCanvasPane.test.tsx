@@ -618,7 +618,7 @@ describe('projectNodes — borrowed cross-session node rendering (xsession_inclu
     const events: Event[] = [
       makeEntityIncluded({ sequence: 1, entityKind: 'node', entityId: NODE_B }),
     ];
-    const borrowed = new Map([[NODE_B, { wording: 'borrowed wording', kind: null }]]);
+    const borrowed = new Map([[NODE_B, { id: NODE_B, wording: 'borrowed wording', kind: null }]]);
     const nodes = projectNodes(events, undefined, undefined, borrowed);
     expect(nodes).toHaveLength(1);
     expect(nodes[0]?.id).toBe(NODE_B);
@@ -642,7 +642,7 @@ describe('projectNodes — borrowed cross-session node rendering (xsession_inclu
       makeNodeCreated({ sequence: 1, nodeId: NODE_A, wording: 'native' }),
       makeEntityIncluded({ sequence: 2, entityKind: 'node', entityId: NODE_B }),
     ];
-    const borrowed = new Map([[NODE_B, { wording: 'cited', kind: null }]]);
+    const borrowed = new Map([[NODE_B, { id: NODE_B, wording: 'cited', kind: null }]]);
     const nodes = projectNodes(events, undefined, undefined, borrowed);
     expect(nodes.map((n) => n.id)).toEqual([NODE_A, NODE_B]);
     expect(nodes[1]?.data.wording).toBe('cited');
@@ -657,11 +657,11 @@ describe('projectNodes — borrowed cross-session node rendering (xsession_inclu
     expect(projectNodes(events)).toEqual([]);
   });
 
-  it('ignores entity-included events for non-node kinds (nodes-only scope, Decision D4)', () => {
+  it('emits nothing for an entity-included edge with no borrowed-edge entry', () => {
     const events: Event[] = [
       makeEntityIncluded({ sequence: 1, entityKind: 'edge', entityId: NODE_B }),
     ];
-    const borrowed = new Map([[NODE_B, { wording: 'should not render', kind: null }]]);
+    const borrowed = new Map([[NODE_B, { id: NODE_B, wording: 'should not render', kind: null }]]);
     expect(projectNodes(events, undefined, undefined, borrowed)).toEqual([]);
   });
 
@@ -670,8 +670,71 @@ describe('projectNodes — borrowed cross-session node rendering (xsession_inclu
       makeEntityIncluded({ sequence: 1, entityKind: 'node', entityId: NODE_B }),
       makeEntityRemoved({ sequence: 2, entityKind: 'node', entityId: NODE_B }),
     ];
-    const borrowed = new Map([[NODE_B, { wording: 'cited then removed', kind: null }]]);
+    const borrowed = new Map([[NODE_B, { id: NODE_B, wording: 'cited then removed', kind: null }]]);
     expect(projectNodes(events, undefined, undefined, borrowed)).toEqual([]);
+  });
+});
+
+describe('projectNodes — borrowed edge/annotation endpoint nodes (xsession_inclusion_destination_canvas_render_edge_annotation)', () => {
+  const EDGE_ID = '00000000-0000-4000-8000-0000000000e1';
+  const ANNO_ID = '00000000-0000-4000-8000-0000000000a1';
+
+  it('emits the borrowed endpoint nodes of a cited edge (no entity-included{node} of their own)', () => {
+    // The endpoint nodes ride in the closure sidecar; only the edge has an
+    // `entity-included` event. The node projector must still render them so
+    // the edge does not dangle (Constraint 2 / D5).
+    const events: Event[] = [
+      makeEntityIncluded({ sequence: 1, entityKind: 'edge', entityId: EDGE_ID }),
+    ];
+    const borrowedNodes = new Map([
+      [NODE_A, { id: NODE_A, wording: 'source', kind: null }],
+      [NODE_B, { id: NODE_B, wording: 'target', kind: null }],
+    ]);
+    const borrowedEdges = new Map([
+      [
+        EDGE_ID,
+        {
+          id: EDGE_ID,
+          role: 'supports' as const,
+          sourceNodeId: NODE_A,
+          sourceAnnotationId: null,
+          targetNodeId: NODE_B,
+          targetAnnotationId: null,
+        },
+      ],
+    ]);
+    const nodes = projectNodes(events, undefined, undefined, borrowedNodes, borrowedEdges);
+    expect(nodes.map((n) => n.id).sort()).toEqual([NODE_A, NODE_B].sort());
+  });
+
+  it('emits the borrowed target node of a cited annotation and buckets the badge onto it', () => {
+    const events: Event[] = [
+      makeEntityIncluded({ sequence: 1, entityKind: 'annotation', entityId: ANNO_ID }),
+    ];
+    const borrowedNodes = new Map([[NODE_A, { id: NODE_A, wording: 'host', kind: null }]]);
+    const borrowedAnnotations = new Map([
+      [
+        ANNO_ID,
+        {
+          id: ANNO_ID,
+          kind: 'note' as const,
+          content: 'a borrowed note',
+          targetNodeId: NODE_A,
+          targetEdgeId: null,
+        },
+      ],
+    ]);
+    const nodes = projectNodes(
+      events,
+      undefined,
+      undefined,
+      borrowedNodes,
+      new Map(),
+      borrowedAnnotations,
+    );
+    expect(nodes.map((n) => n.id)).toEqual([NODE_A]);
+    // The borrowed annotation buckets onto its host node as a badge.
+    expect(nodes[0]?.data.annotations.map((a) => a.id)).toEqual([ANNO_ID]);
   });
 });
 

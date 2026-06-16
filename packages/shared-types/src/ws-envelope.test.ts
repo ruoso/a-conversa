@@ -423,11 +423,15 @@ describe('catch-up `sinceSequence` boundary values (G-006)', () => {
   });
 });
 
-describe('event-applied payload schema — optional borrowedNode sidecar', () => {
+describe('event-applied payload schema — optional borrowedEntities closure sidecar', () => {
   // A canonical `entity-included` event — the citation of a borrowed
-  // cross-session node. The stored event carries no wording.
+  // cross-session entity. The stored event carries no content.
   const ACTOR = '55555555-5555-4555-8555-555555555555';
   const ENTITY_ID = '66666666-6666-4666-8666-666666666666';
+  const NODE_A = '66666666-6666-4666-8666-66666666000a';
+  const NODE_B = '66666666-6666-4666-8666-66666666000b';
+  const EDGE_ID = '66666666-6666-4666-8666-66666666e0e0';
+  const ANNO_ID = '66666666-6666-4666-8666-666666660a0a';
   const entityIncludedEvent = {
     id: MSG_ID,
     sessionId: SESSION_ID,
@@ -443,42 +447,127 @@ describe('event-applied payload schema — optional borrowedNode sidecar', () =>
     createdAt: '2026-05-11T00:00:00.000Z',
   };
 
-  it('parses a frame WITHOUT the borrowedNode field (additive + optional — back-compat)', () => {
+  it('parses a frame WITHOUT the borrowedEntities field (additive + optional — back-compat)', () => {
     const parsed = eventAppliedPayloadSchema.parse({ event: entityIncludedEvent });
-    expect(parsed.borrowedNode).toBeUndefined();
+    expect(parsed.borrowedEntities).toBeUndefined();
     expect(parsed.event.kind).toBe('entity-included');
   });
 
-  it('parses and round-trips a frame WITH the borrowedNode sidecar', () => {
+  it('parses and round-trips a node-only closure (the migrated node case)', () => {
     const payload = {
       event: entityIncludedEvent,
-      borrowedNode: { wording: 'a borrowed statement', kind: null },
+      borrowedEntities: {
+        nodes: [{ id: ENTITY_ID, wording: 'a borrowed statement', kind: null }],
+      },
     };
     const parsed = eventAppliedPayloadSchema.parse(payload);
-    expect(parsed.borrowedNode).toEqual({ wording: 'a borrowed statement', kind: null });
+    expect(parsed.borrowedEntities?.nodes).toEqual([
+      { id: ENTITY_ID, wording: 'a borrowed statement', kind: null },
+    ]);
     // Round-trip through the outer envelope wire form.
     const wire = serializeWsEnvelope({ type: 'event-applied', id: REQ_ID, payload });
     const back = parseWsEnvelopeJson(wire);
     expect(back.type).toBe('event-applied');
-    expect((back.payload as typeof payload).borrowedNode).toEqual({
-      wording: 'a borrowed statement',
-      kind: null,
+    expect((back.payload as typeof payload).borrowedEntities?.nodes).toEqual([
+      { id: ENTITY_ID, wording: 'a borrowed statement', kind: null },
+    ]);
+  });
+
+  it('round-trips an edge-with-endpoint-nodes closure', () => {
+    const payload = {
+      event: entityIncludedEvent,
+      borrowedEntities: {
+        nodes: [
+          { id: NODE_A, wording: 'source', kind: null },
+          { id: NODE_B, wording: 'target', kind: 'fact' as const },
+        ],
+        edges: [
+          {
+            id: EDGE_ID,
+            role: 'supports' as const,
+            sourceNodeId: NODE_A,
+            sourceAnnotationId: null,
+            targetNodeId: NODE_B,
+            targetAnnotationId: null,
+          },
+        ],
+      },
+    };
+    const wire = serializeWsEnvelope({ type: 'event-applied', id: REQ_ID, payload });
+    const back = parseWsEnvelopeJson(wire);
+    const closure = (back.payload as typeof payload).borrowedEntities;
+    expect(closure?.nodes).toHaveLength(2);
+    expect(closure?.edges?.[0]).toEqual({
+      id: EDGE_ID,
+      role: 'supports',
+      sourceNodeId: NODE_A,
+      sourceAnnotationId: null,
+      targetNodeId: NODE_B,
+      targetAnnotationId: null,
     });
   });
 
-  it('accepts a non-null classification on the sidecar', () => {
+  it('round-trips an annotation-with-target closure', () => {
+    const payload = {
+      event: entityIncludedEvent,
+      borrowedEntities: {
+        nodes: [{ id: NODE_A, wording: 'host', kind: null }],
+        annotations: [
+          {
+            id: ANNO_ID,
+            kind: 'note' as const,
+            content: 'a borrowed note',
+            targetNodeId: NODE_A,
+            targetEdgeId: null,
+          },
+        ],
+      },
+    };
+    const wire = serializeWsEnvelope({ type: 'event-applied', id: REQ_ID, payload });
+    const back = parseWsEnvelopeJson(wire);
+    const closure = (back.payload as typeof payload).borrowedEntities;
+    expect(closure?.annotations?.[0]).toEqual({
+      id: ANNO_ID,
+      kind: 'note',
+      content: 'a borrowed note',
+      targetNodeId: NODE_A,
+      targetEdgeId: null,
+    });
+  });
+
+  it('accepts a non-null classification on a closure node', () => {
     const parsed = eventAppliedPayloadSchema.parse({
       event: entityIncludedEvent,
-      borrowedNode: { wording: 'classified', kind: 'fact' },
+      borrowedEntities: { nodes: [{ id: ENTITY_ID, wording: 'classified', kind: 'fact' }] },
     });
-    expect(parsed.borrowedNode?.kind).toBe('fact');
+    expect(parsed.borrowedEntities?.nodes?.[0]?.kind).toBe('fact');
   });
 
-  it('rejects a sidecar with an invalid classification value', () => {
+  it('rejects a closure node with an invalid classification value', () => {
     expect(() =>
       eventAppliedPayloadSchema.parse({
         event: entityIncludedEvent,
-        borrowedNode: { wording: 'bad', kind: 'not-a-kind' },
+        borrowedEntities: { nodes: [{ id: ENTITY_ID, wording: 'bad', kind: 'not-a-kind' }] },
+      }),
+    ).toThrow();
+  });
+
+  it('rejects a closure edge with an invalid role value', () => {
+    expect(() =>
+      eventAppliedPayloadSchema.parse({
+        event: entityIncludedEvent,
+        borrowedEntities: {
+          edges: [
+            {
+              id: EDGE_ID,
+              role: 'not-a-role',
+              sourceNodeId: NODE_A,
+              sourceAnnotationId: null,
+              targetNodeId: NODE_B,
+              targetAnnotationId: null,
+            },
+          ],
+        },
       }),
     ).toThrow();
   });

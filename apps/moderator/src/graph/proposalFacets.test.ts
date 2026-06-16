@@ -29,6 +29,7 @@ import type { ProposalPayload } from '@a-conversa/shared-types';
 import {
   deriveAllAgree,
   deriveCurrentParticipants,
+  deriveSessionSolo,
   derivePerProposalFacets,
   type ProposalFacetEntry,
 } from './proposalFacets';
@@ -637,6 +638,24 @@ function leftEvent(seq: number, userId: string): Event {
   };
 }
 
+function sessionCreatedEvent(seq: number, solo: boolean): Event {
+  return {
+    id: `00000000-0000-4000-8000-${(seq + 0x3000).toString(16).padStart(12, '0')}`,
+    sessionId: SESSION_ID,
+    sequence: seq,
+    kind: 'session-created',
+    actor: MODERATOR_ID,
+    payload: {
+      host_user_id: MODERATOR_ID,
+      privacy: 'private',
+      solo,
+      topic: 'Test topic',
+      created_at: '2026-05-16T00:00:00.000Z',
+    },
+    createdAt: '2026-05-16T00:00:00.000Z',
+  };
+}
+
 describe('deriveCurrentParticipants — current non-moderator participants only', () => {
   it('excludes the moderator role', () => {
     const events: Event[] = [
@@ -944,6 +963,78 @@ describe('deriveAllAgree — axiom-mark exclusion', () => {
     });
     const out = deriveAllAgree([entry], new Set([DEBATER_A_ID, DEBATER_B_ID]), proposal);
     expect(out).toEqual({ ok: false, reason: 'participants-not-voted' });
+  });
+});
+
+// ---------------------------------------------------------------------
+// `deriveAllAgree` — solo corollary. Per ADR 0049 / `sp_agreement_satisfied`
+// a solo-prep session's empty non-moderator set is vacuously satisfied, so a
+// structural (or facet) proposal commits from the lone operator alone —
+// mirroring the server's `checkUnanimousAgreeStructural` solo short-circuit
+// and the facet-status Rule 7 solo arm. The on-card facet affordances already
+// reach this via the facet-status projection; this arm makes the structural
+// pending-proposal commit gate agree with them for solo.
+// ---------------------------------------------------------------------
+
+describe('deriveAllAgree — solo corollary', () => {
+  it('opens the gate for a solo session with an empty participant set (structural proposal)', () => {
+    const entry = makeEntry([], { facet: 'proposal', labelKey: 'methodology.facet.proposal' });
+    const out = deriveAllAgree([entry], new Set(), undefined, true);
+    expect(out).toEqual({ ok: true });
+  });
+
+  it('opens the gate for a solo axiom-mark with an empty participant set (mirrors the server pre-exclusion short-circuit)', () => {
+    const proposal: ProposalPayload = {
+      kind: 'axiom-mark',
+      node_id: '00000000-0000-4000-8000-00000000aaaa',
+      participant: MODERATOR_ID,
+    };
+    const entry = makeEntry([], { facet: 'proposal', labelKey: 'methodology.facet.proposal' });
+    const out = deriveAllAgree([entry], new Set(), proposal, true);
+    expect(out).toEqual({ ok: true });
+  });
+
+  it('still blocks an empty participant set in a NON-solo session (incomplete setup)', () => {
+    const entry = makeEntry([], { facet: 'proposal', labelKey: 'methodology.facet.proposal' });
+    const out = deriveAllAgree([entry], new Set(), undefined, false);
+    expect(out).toEqual({ ok: false, reason: 'no-current-participants' });
+  });
+
+  it('meta-disagreement still blocks a solo commit (priority over the solo corollary)', () => {
+    const entry = makeEntry([], {
+      facet: 'proposal',
+      labelKey: 'methodology.facet.proposal',
+      status: 'meta-disagreement',
+    });
+    const out = deriveAllAgree([entry], new Set(), undefined, true);
+    expect(out).toEqual({ ok: false, reason: 'proposal-meta-disagreement' });
+  });
+
+  it('does not short-circuit when a solo session somehow has a current participant — normal walk applies', () => {
+    // Defensive: the `solo` flag only forgives the EMPTY set. With a
+    // current participant present the predicate falls through to the
+    // ordinary vote walk (here: A has not voted → blocked).
+    const entry = makeEntry([], { facet: 'proposal', labelKey: 'methodology.facet.proposal' });
+    const out = deriveAllAgree([entry], new Set([DEBATER_A_ID]), undefined, true);
+    expect(out).toEqual({ ok: false, reason: 'participants-not-voted' });
+  });
+});
+
+describe('deriveSessionSolo — reads the solo flag off session-created', () => {
+  it('returns true when session-created carries solo: true', () => {
+    expect(deriveSessionSolo([sessionCreatedEvent(0, true)])).toBe(true);
+  });
+
+  it('returns false when session-created carries solo: false', () => {
+    expect(deriveSessionSolo([sessionCreatedEvent(0, false)])).toBe(false);
+  });
+
+  it('returns false when no session-created event is present', () => {
+    expect(deriveSessionSolo([joinedEvent(1, DEBATER_A_ID, 'debater-A')])).toBe(false);
+  });
+
+  it('empty event log → false', () => {
+    expect(deriveSessionSolo([])).toBe(false);
   });
 });
 
