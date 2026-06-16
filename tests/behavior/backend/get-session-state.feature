@@ -76,3 +76,37 @@ Feature: GET /sessions/:id/state — projected state at a log position
     And the response body's projection.lastAppliedSequence is 2
     And the response body's projection.nodes array has 1 entry
     And the response body's projection.nodes[0].wording is "A claim minted in the source session."
+
+  # Cross-session cited-edge rendering loader: the destination log carries
+  # an `entity-included(edge)` for an edge created in another session (no
+  # in-log `edge-created`). The read-side loader resolves the borrowed
+  # edge from the global `edges` table AND walks its transitive closure —
+  # both endpoint nodes — seeding the whole closure dependencies-first at
+  # the citation point, so the projection renders the connected edge
+  # instead of throwing a ReplayError.
+  # Refinement: xsession_inclusion_edge_annotation_render_loader (criterion 6).
+  Scenario: A destination session that cited a foreign edge renders the borrowed edge and its endpoint nodes
+    Given a source session minted a public edge between two nodes, and a destination session cited the edge
+    When I GET the state at position 2 for the most recently created session
+    Then the response status is 200
+    And the response body's sequence is 2
+    And the response body's projection.lastAppliedSequence is 2
+    And the response body's projection.nodes array has 2 entries
+    And the response body's projection.edges array has 1 entry
+    And the response body's projection.edges[0] connects the two borrowed nodes
+
+  # Cross-session cited-annotation rendering loader: the destination log
+  # carries an `entity-included(annotation)` for an annotation created in
+  # another session (no in-log `annotation-created`). The loader resolves
+  # the borrowed annotation from the global `annotations` table AND its
+  # target node, seeding both at the citation point.
+  # Refinement: xsession_inclusion_edge_annotation_render_loader (criterion 6).
+  Scenario: A destination session that cited a foreign annotation renders the borrowed annotation and its target
+    Given a source session minted a public annotation on a node, and a destination session cited the annotation
+    When I GET the state at position 2 for the most recently created session
+    Then the response status is 200
+    And the response body's sequence is 2
+    And the response body's projection.lastAppliedSequence is 2
+    And the response body's projection.nodes array has 1 entry
+    And the response body's projection.annotations array has 1 entry
+    And the response body's projection.annotations[0].content is "A note minted in the source session."

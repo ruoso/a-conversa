@@ -398,6 +398,12 @@ task moderator_ui "Moderator UI" {
       depends !mod_node_rendering, backend.cross_session_permissions.xsession_inclusion_render_loader
       note "Source-of-debt: xsession_inclusion_render_loader closer (2026-06-15). The server-side borrowed-node loader (xsession_inclusion_render_loader) proves the server projection is correct, but the moderator canvas renders from the WS event log via projectNodes, which only handles node-created; a borrowed node arrives only via entity-included (carrying no wording), so the canvas stays blank. Fix requires: (1) deliver borrowed-node wording through the WS catch-up slice-replay or a side-channel so the client has the content; (2) teach projectNodes / applySnapshot to seed borrowed nodes from entity-included events; (3) repay sp_e2e's deferred Playwright canvas assertion (criterion 6 of tasks/refinements/backend/xsession_inclusion_render_loader.md). Source refinement: tasks/refinements/backend/xsession_inclusion_render_loader.md."
     }
+    task xsession_inclusion_destination_canvas_render_edge_annotation "Render cross-session cited edges and annotations on the destination operate-console canvas" {
+      effort 1.5d
+      allocate team
+      depends !xsession_inclusion_destination_canvas_render, backend.cross_session_permissions.xsession_inclusion_edge_annotation_render_loader
+      note "Source-of-debt: xsession_inclusion_edge_annotation_render_loader closer (2026-06-15). The server-side borrowed-entity loader now resolves borrowed edges/annotations and their full FK closure, but the moderator canvas renders from the WS event log and has no client path to seed or render them. Extends the node-canvas seam (xsession_inclusion_destination_canvas_render) to edges, annotations, and their endpoint nodes: (1) deliver borrowed edge/annotation content through the WS catch-up slice-replay or a side-channel; (2) teach projectNodes/applySnapshot to seed borrowed edges and annotations from entity-included events; (3) land the Playwright spec asserting a cross-session cited edge/annotation renders on the destination canvas. Not yet reachable until the node-canvas seam lands and a citation affordance exists. Source refinement: tasks/refinements/backend/xsession_inclusion_edge_annotation_render_loader.md (Deferred follow-up section)."
+    }
   }
 
   task mod_capture_flow "F1 — Capture a new statement" {

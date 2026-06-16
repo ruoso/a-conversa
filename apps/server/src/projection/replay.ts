@@ -55,7 +55,9 @@
 
 import type {
   AnnotationCreatedPayload,
+  AnnotationKind,
   EdgeCreatedPayload,
+  EdgeRole,
   EntityIncludedPayload,
   EntityRemovedPayload,
   Event,
@@ -1536,29 +1538,42 @@ export function applyEvent(projection: Projection, event: Event): ProjectionChan
 }
 
 // ---------------------------------------------------------------
-// Cross-session borrowed-node loader seam.
+// Cross-session borrowed-entity loader seam.
 // ---------------------------------------------------------------
 //
-// A *borrowed* node is one a session references via an
-// `entity-included(node)` event without ever having created it in its
-// own log — the `node-created` event lives in the *source* session's
-// log (per `xsession_inclusion_render_loader`). The destination
-// projection therefore has no node to satisfy `handleEntityIncluded`'s
-// presence check, which throws. The read-side loader closes that gap:
-// it collects the borrowed ids, resolves their content from the global
-// `nodes` table (the canonical row `materializeEntityRow` writes on
-// creation), and seeds each into the projection *just-in-time* —
-// immediately before its `entity-included` event — so the node appears
-// at the citation point, not from sequence 0 (Decision D1).
+// A *borrowed* entity is a node / edge / annotation a session
+// references via an `entity-included(<kind>)` event without ever having
+// created it in its own log — the `<kind>-created` event lives in the
+// *source* session's log (per `xsession_inclusion_render_loader` and its
+// edge/annotation successor `xsession_inclusion_edge_annotation_render_loader`).
+// The destination projection therefore has no entity to satisfy
+// `handleEntityIncluded`'s presence check, which throws. The read-side
+// loader closes that gap: it collects the borrowed ids per kind, resolves
+// their content (and their transitive dependencies) from the global
+// `nodes` / `edges` / `annotations` tables, and seeds each into the
+// projection *just-in-time* — immediately before its `entity-included`
+// event — so the entity appears at the citation point, not from sequence
+// 0 (Decision D1).
 //
-// **Why seed storage instead of splicing a synthetic `node-created`
-// event** — the dispatcher enforces a *dense* sequence
+// **Transitive closure** (Decision D2). A cited edge is not
+// self-contained: it needs its endpoint node(s)/annotation(s) present
+// before `addEdge`. A cited annotation needs its target node/edge before
+// `addAnnotation`, and a target edge needs its own endpoints. These
+// transitive dependencies carry *no* `entity-included` event of their
+// own, so the pure collector cannot see them — the DB resolver discovers
+// them by following the cited entity's FK columns to a fixpoint, and the
+// seed step below walks the closure dependencies-first via a recursive,
+// guarded post-order DFS. The `getX(…) === undefined` guard both dedups a
+// shared dependency and skips a native (or already-seeded) one.
+//
+// **Why seed storage instead of splicing a synthetic `*-created` event**
+// — the dispatcher enforces a *dense* sequence
 // (`event.sequence === lastAppliedSequence + 1`) and derives
 // `lastAppliedSequence` from the real stream, which catch-up returns to
-// the client as its reconnect cursor. A synthetic sequence-bearing
-// event breaks the density check or inflates the cursor; seeding the
-// `addNode` mutation directly touches no sequence numbers and keeps the
-// cursor truthful (Decision D1).
+// the client as its reconnect cursor. A synthetic sequence-bearing event
+// breaks the density check or inflates the cursor; seeding the
+// `addNode` / `addEdge` / `addAnnotation` mutation directly touches no
+// sequence numbers and keeps the cursor truthful (Decision D1).
 
 /**
  * The resolved content of a borrowed node — exactly the `addNode` seed
@@ -1573,54 +1588,134 @@ export interface BorrowedNode {
 }
 
 /**
- * Collect the node ids a log *borrows* — referenced by an
- * `entity-included(node)` event with no earlier in-log `node-created`
- * for the same id. A node created earlier in the same log is *native*
- * (`handleNodeCreated` already added it); re-seeding it would trip
- * `addNode`'s already-present invariant, so it is deliberately excluded.
- *
- * Pure (no DB) so the projection fold stays unit-testable without a
- * database (ADR 0022). The DB resolve step lives in
- * `apps/server/src/events/borrowed-nodes.ts`.
+ * The resolved content of a borrowed edge — exactly the `addEdge` seed
+ * shape `handleEdgeCreated` builds. Each endpoint slot is a node id XOR
+ * an annotation id (the polymorphic-endpoint invariant); the non-null
+ * slots are this edge's transitive dependencies.
  */
-export function collectBorrowedNodeIds(events: readonly Event[]): Set<string> {
-  const createdInLog = new Set<string>();
-  const borrowed = new Set<string>();
+export interface BorrowedEdge {
+  readonly id: string;
+  readonly role: EdgeRole;
+  readonly sourceNodeId: string | null;
+  readonly sourceAnnotationId: string | null;
+  readonly targetNodeId: string | null;
+  readonly targetAnnotationId: string | null;
+  readonly createdBy: string;
+  readonly createdAt: string;
+}
+
+/**
+ * The resolved content of a borrowed annotation — exactly the
+ * `addAnnotation` seed shape `handleAnnotationCreated` builds. The target
+ * is a node id XOR an edge id; the non-null slot is this annotation's
+ * transitive dependency.
+ */
+export interface BorrowedAnnotation {
+  readonly id: string;
+  readonly kind: AnnotationKind;
+  readonly content: string;
+  readonly targetNodeId: string | null;
+  readonly targetEdgeId: string | null;
+  readonly createdBy: string;
+  readonly createdAt: string;
+}
+
+/**
+ * The pre-resolved borrowed-entity closure, keyed by entity id per kind.
+ * Built by the DB resolver (`loadBorrowedEntities`,
+ * `../events/borrowed-entities.ts`) and handed to `projectFromLog` /
+ * `projectAtPosition` as their `borrowed` argument. Holds both the
+ * directly-cited entities and every transitive dependency the seed step
+ * needs.
+ */
+export interface BorrowedEntities {
+  readonly nodes: ReadonlyMap<string, BorrowedNode>;
+  readonly edges: ReadonlyMap<string, BorrowedEdge>;
+  readonly annotations: ReadonlyMap<string, BorrowedAnnotation>;
+}
+
+/** The borrowed entity ids a log references, partitioned by kind. */
+export interface BorrowedEntityIds {
+  readonly nodes: Set<string>;
+  readonly edges: Set<string>;
+  readonly annotations: Set<string>;
+}
+
+/**
+ * Collect the entity ids a log *borrows* per kind — each referenced by an
+ * `entity-included(<kind>)` event with no earlier in-log
+ * `<kind>-created` for the same id. An entity created earlier in the same
+ * log is *native* (its handler already added it); re-seeding it would
+ * trip the storage layer's already-present invariant, so it is
+ * deliberately excluded.
+ *
+ * Only *directly cited* ids surface here — transitive dependencies (an
+ * edge's endpoints, an annotation's target) carry no `entity-included`
+ * event, so the DB resolver discovers them by following FK columns
+ * (Decision D2). Pure (no DB) so the projection fold stays unit-testable
+ * without a database (ADR 0022). The DB resolve step lives in
+ * `apps/server/src/events/borrowed-entities.ts`.
+ */
+export function collectBorrowedEntityIds(events: readonly Event[]): BorrowedEntityIds {
+  const createdNodes = new Set<string>();
+  const createdEdges = new Set<string>();
+  const createdAnnotations = new Set<string>();
+  const borrowed: BorrowedEntityIds = {
+    nodes: new Set<string>(),
+    edges: new Set<string>(),
+    annotations: new Set<string>(),
+  };
   for (const event of events) {
-    if (event.kind === 'node-created') {
-      createdInLog.add(event.payload.node_id);
-    } else if (event.kind === 'entity-included' && event.payload.entity_kind === 'node') {
-      if (!createdInLog.has(event.payload.entity_id)) {
-        borrowed.add(event.payload.entity_id);
+    switch (event.kind) {
+      case 'node-created':
+        createdNodes.add(event.payload.node_id);
+        break;
+      case 'edge-created':
+        createdEdges.add(event.payload.edge_id);
+        break;
+      case 'annotation-created':
+        createdAnnotations.add(event.payload.annotation_id);
+        break;
+      case 'entity-included': {
+        const { entity_kind, entity_id } = event.payload;
+        if (entity_kind === 'node' && !createdNodes.has(entity_id)) {
+          borrowed.nodes.add(entity_id);
+        } else if (entity_kind === 'edge' && !createdEdges.has(entity_id)) {
+          borrowed.edges.add(entity_id);
+        } else if (entity_kind === 'annotation' && !createdAnnotations.has(entity_id)) {
+          borrowed.annotations.add(entity_id);
+        }
+        break;
       }
+      default:
+        break;
     }
   }
   return borrowed;
 }
 
-/**
- * Seed a borrowed node into projection storage immediately before its
- * `entity-included(node)` event, if a pre-resolved seed exists and the
- * node is not already present. A no-op for every other event kind, for
- * native nodes (already in the projection), and for an id absent from
- * `borrowed` (the loader could not resolve it — left unseeded so the
- * existing `handleEntityIncluded` `ReplayError` fires loudly rather than
- * silently dropping the citation, per the refinement's "loud, not
- * silent" rule).
- *
- * Touches no sequence numbers — `lastAppliedSequence` advances only when
- * `applyEvent` consumes the real `entity-included` event next.
- */
-export function seedBorrowedNodeForEvent(
-  projection: Projection,
-  event: Event,
-  borrowed: ReadonlyMap<string, BorrowedNode> | undefined,
-): void {
-  if (borrowed === undefined) return;
-  if (event.kind !== 'entity-included' || event.payload.entity_kind !== 'node') return;
-  const seed = borrowed.get(event.payload.entity_id);
-  if (seed === undefined) return;
-  if (projection.getNode(seed.id) !== undefined) return;
+// Recursive, guarded post-order seed of a borrowed entity's closure
+// (Decision D2). Each `seed*` helper first short-circuits if the entity
+// is already present (native, seeded by an earlier citation, or seeded
+// earlier in *this* closure — the dedup), then seeds every dependency
+// (post-order), then adds the entity itself, so the projection is
+// FK-consistent at every `addEdge` / `addAnnotation`.
+//
+// **Loud, not silent, on an unresolvable *transitive* dependency**
+// (Decision D4). A dependency that is neither already in the projection
+// nor in the resolved `borrowed` closure is a referential-integrity
+// violation with no downstream guard to catch it (unlike a directly-cited
+// entity, whose absence is surfaced by `handleEntityIncluded`'s
+// `ReplayError`). We throw rather than seed a dangling edge/annotation.
+
+function seedBorrowedNode(projection: Projection, id: string, borrowed: BorrowedEntities): void {
+  if (projection.getNode(id) !== undefined) return;
+  const seed = borrowed.nodes.get(id);
+  if (seed === undefined) {
+    throw new ReplayError(
+      `borrowed-entity loader: node ${id} is referenced as a transitive dependency but was not resolved from the global nodes table`,
+    );
+  }
   projection.addNode({
     id: seed.id,
     wording: seed.wording,
@@ -1629,21 +1724,118 @@ export function seedBorrowedNodeForEvent(
   });
 }
 
+function seedBorrowedEdge(projection: Projection, id: string, borrowed: BorrowedEntities): void {
+  if (projection.getEdge(id) !== undefined) return;
+  const seed = borrowed.edges.get(id);
+  if (seed === undefined) {
+    throw new ReplayError(
+      `borrowed-entity loader: edge ${id} is referenced as a transitive dependency but was not resolved from the global edges table`,
+    );
+  }
+  // Endpoints first (post-order): each slot is a node id XOR an
+  // annotation id.
+  if (seed.sourceNodeId !== null) seedBorrowedNode(projection, seed.sourceNodeId, borrowed);
+  if (seed.sourceAnnotationId !== null)
+    seedBorrowedAnnotation(projection, seed.sourceAnnotationId, borrowed);
+  if (seed.targetNodeId !== null) seedBorrowedNode(projection, seed.targetNodeId, borrowed);
+  if (seed.targetAnnotationId !== null)
+    seedBorrowedAnnotation(projection, seed.targetAnnotationId, borrowed);
+  projection.addEdge({
+    id: seed.id,
+    role: seed.role,
+    sourceNodeId: seed.sourceNodeId,
+    sourceAnnotationId: seed.sourceAnnotationId,
+    targetNodeId: seed.targetNodeId,
+    targetAnnotationId: seed.targetAnnotationId,
+    createdBy: seed.createdBy,
+    createdAt: seed.createdAt,
+  });
+}
+
+function seedBorrowedAnnotation(
+  projection: Projection,
+  id: string,
+  borrowed: BorrowedEntities,
+): void {
+  if (projection.getAnnotation(id) !== undefined) return;
+  const seed = borrowed.annotations.get(id);
+  if (seed === undefined) {
+    throw new ReplayError(
+      `borrowed-entity loader: annotation ${id} is referenced as a transitive dependency but was not resolved from the global annotations table`,
+    );
+  }
+  // Target first (post-order): a node id XOR an edge id; a target edge
+  // pulls in its own endpoints before it.
+  if (seed.targetNodeId !== null) seedBorrowedNode(projection, seed.targetNodeId, borrowed);
+  if (seed.targetEdgeId !== null) seedBorrowedEdge(projection, seed.targetEdgeId, borrowed);
+  projection.addAnnotation({
+    id: seed.id,
+    kind: seed.kind,
+    content: seed.content,
+    targetNodeId: seed.targetNodeId,
+    targetEdgeId: seed.targetEdgeId,
+    createdBy: seed.createdBy,
+    createdAt: seed.createdAt,
+  });
+}
+
 /**
- * On-load fold. Pass an optional pre-resolved `borrowed` map (from
- * `loadBorrowedNodes`) to seed cross-session cited nodes at their
- * citation point; omit it to preserve today's behavior exactly (a
- * destination log that cites a foreign node throws in
- * `handleEntityIncluded`).
+ * Seed a borrowed entity's full transitive closure into projection
+ * storage immediately before its `entity-included(<kind>)` event, if a
+ * pre-resolved seed exists and the entity is not already present. A no-op
+ * for every other event kind, for native entities (already in the
+ * projection), and for a directly-cited id absent from `borrowed` (the
+ * loader could not resolve it — left unseeded so the existing
+ * `handleEntityIncluded` `ReplayError` fires loudly rather than silently
+ * dropping the citation, per the refinement's "loud, not silent" rule and
+ * Decision D4).
+ *
+ * The top-level dispatch is omit-silent for a directly-cited entity
+ * (guarded by the resolved-map `.has(…)` check); the recursive helpers
+ * throw on an unresolvable *transitive* dependency. That asymmetry keeps
+ * the node path byte-identical while closing the only gap the
+ * generalization newly opens.
+ *
+ * Touches no sequence numbers — `lastAppliedSequence` advances only when
+ * `applyEvent` consumes the real `entity-included` event next.
+ */
+export function seedBorrowedEntityForEvent(
+  projection: Projection,
+  event: Event,
+  borrowed: BorrowedEntities | undefined,
+): void {
+  if (borrowed === undefined) return;
+  if (event.kind !== 'entity-included') return;
+  const { entity_kind, entity_id } = event.payload;
+  switch (entity_kind) {
+    case 'node':
+      if (borrowed.nodes.has(entity_id)) seedBorrowedNode(projection, entity_id, borrowed);
+      return;
+    case 'edge':
+      if (borrowed.edges.has(entity_id)) seedBorrowedEdge(projection, entity_id, borrowed);
+      return;
+    case 'annotation':
+      if (borrowed.annotations.has(entity_id))
+        seedBorrowedAnnotation(projection, entity_id, borrowed);
+      return;
+  }
+}
+
+/**
+ * On-load fold. Pass an optional pre-resolved `borrowed` closure (from
+ * `loadBorrowedEntities`) to seed cross-session cited entities (and their
+ * transitive dependencies) at their citation point; omit it to preserve
+ * today's behavior exactly (a destination log that cites a foreign entity
+ * throws in `handleEntityIncluded`).
  */
 export function projectFromLog(
   events: readonly Event[],
   sessionId: string,
-  borrowed?: ReadonlyMap<string, BorrowedNode>,
+  borrowed?: BorrowedEntities,
 ): Projection {
   const projection = createEmptyProjection(sessionId);
   for (const event of events) {
-    seedBorrowedNodeForEvent(projection, event, borrowed);
+    seedBorrowedEntityForEvent(projection, event, borrowed);
     applyEvent(projection, event);
   }
   return projection;

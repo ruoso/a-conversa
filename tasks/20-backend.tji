@@ -241,6 +241,7 @@ task backend "Backend" {
     task xsession_inclusion_edge_annotation_render_loader "Extend borrowed-node loader to cover cross-session cited edges and annotations" {
       effort 1d
       allocate team
+      complete 100
       depends !xsession_inclusion_render_loader
       note "Source-of-debt: xsession_inclusion_render_loader (commit closing that task). Extends collectBorrowedNodeIds / loadBorrowedNodes / seed logic to resolve borrowed edges (and their endpoint nodes) and borrowed annotations (and their target node/edge) in FK order before each entity-included event. No flow cites an edge or annotation today (Decision D5 of the source refinement), so this is deferred until a cross-session edge/annotation citation use-case materialises. Refinement: tasks/refinements/backend/xsession_inclusion_render_loader.md (Decision D5)."
     }

@@ -4,7 +4,13 @@ import type { Event } from '@a-conversa/shared-types';
 
 import { projectAtPosition, ReplayPositionError } from './at-position.js';
 import { type Projection, projectFromLog } from './index.js';
-import { type BorrowedNode, OutOfOrderEventError, ReplayError } from './replay.js';
+import {
+  type BorrowedEdge,
+  type BorrowedEntities,
+  type BorrowedNode,
+  OutOfOrderEventError,
+  ReplayError,
+} from './replay.js';
 
 const SESSION_ID = '11111111-1111-4111-8111-111111111111';
 const HOST_ID = '22222222-2222-4222-8222-222222222222';
@@ -230,13 +236,51 @@ function destinationLogWithBorrowedCitation(): Event[] {
   ];
 }
 
+function borrowedOf(parts: { nodes?: BorrowedNode[]; edges?: BorrowedEdge[] }): BorrowedEntities {
+  return {
+    nodes: new Map((parts.nodes ?? []).map((n) => [n.id, n])),
+    edges: new Map((parts.edges ?? []).map((e) => [e.id, e])),
+    annotations: new Map(),
+  };
+}
+
+// A destination log: a native node at seq 3, then a *borrowed* edge
+// (EDGE_ID_1) whose two endpoint nodes (NODE_ID_2, plus the native
+// NODE_ID_1) are cited at seq 4.
+function destinationLogWithBorrowedEdgeCitation(): Event[] {
+  return [
+    makeEvent(1, 'session-created', HOST_ID, T0, {
+      host_user_id: HOST_ID,
+      privacy: 'public',
+      solo: false,
+      topic: 'Destination',
+      created_at: T0,
+    }),
+    makeEvent(2, 'participant-joined', MODERATOR_ID, T1, {
+      user_id: MODERATOR_ID,
+      role: 'moderator',
+      screen_name: 'Mod',
+      joined_at: T1,
+    }),
+    makeEvent(3, 'node-created', DEBATER_A_ID, T2, {
+      node_id: NODE_ID_1,
+      wording: 'Native claim',
+      created_by: DEBATER_A_ID,
+      created_at: T2,
+    }),
+    makeEvent(4, 'entity-included', MODERATOR_ID, T3, {
+      entity_kind: 'edge',
+      entity_id: EDGE_ID_1,
+      included_by: MODERATOR_ID,
+      included_at: T3,
+    }),
+  ];
+}
+
 describe('projectAtPosition — borrowed-node seeding', () => {
-  const borrowed = new Map<string, BorrowedNode>([
-    [
-      NODE_ID_2,
-      { id: NODE_ID_2, wording: 'Borrowed claim', createdBy: DEBATER_B_ID, createdAt: T0 },
-    ],
-  ]);
+  const borrowed = borrowedOf({
+    nodes: [{ id: NODE_ID_2, wording: 'Borrowed claim', createdBy: DEBATER_B_ID, createdAt: T0 }],
+  });
 
   it('does NOT seed the borrowed node before its citation position is reached', () => {
     const projection = projectAtPosition(
@@ -266,5 +310,53 @@ describe('projectAtPosition — borrowed-node seeding', () => {
     expect(() => projectAtPosition(destinationLogWithBorrowedCitation(), SESSION_ID, 4)).toThrow(
       ReplayError,
     );
+  });
+});
+
+describe('projectAtPosition — borrowed edge closure seeding', () => {
+  const borrowed = borrowedOf({
+    nodes: [{ id: NODE_ID_2, wording: 'Borrowed target', createdBy: DEBATER_B_ID, createdAt: T0 }],
+    edges: [
+      {
+        id: EDGE_ID_1,
+        role: 'supports',
+        sourceNodeId: NODE_ID_1,
+        sourceAnnotationId: null,
+        targetNodeId: NODE_ID_2,
+        targetAnnotationId: null,
+        createdBy: DEBATER_B_ID,
+        createdAt: T0,
+      },
+    ],
+  });
+
+  it('does NOT seed the borrowed edge or its borrowed endpoint before the citation position', () => {
+    const projection = projectAtPosition(
+      destinationLogWithBorrowedEdgeCitation(),
+      SESSION_ID,
+      3,
+      borrowed,
+    );
+    expect(projection.getEdge(EDGE_ID_1)).toBeUndefined();
+    expect(projection.getNode(NODE_ID_2)).toBeUndefined();
+    // The native endpoint exists (it was created in-log at seq 3).
+    expect(projection.getNode(NODE_ID_1)?.wording).toBe('Native claim');
+  });
+
+  it('seeds the borrowed edge and its borrowed endpoint once the citation position is reached', () => {
+    const projection = projectAtPosition(
+      destinationLogWithBorrowedEdgeCitation(),
+      SESSION_ID,
+      4,
+      borrowed,
+    );
+    expect(projection.lastAppliedSequence).toBe(4);
+    // The borrowed endpoint node was seeded before the edge; the native
+    // endpoint was left untouched.
+    expect(projection.getNode(NODE_ID_2)?.wording).toBe('Borrowed target');
+    expect(projection.getNode(NODE_ID_1)?.wording).toBe('Native claim');
+    const edge = projection.getEdge(EDGE_ID_1);
+    expect(edge?.sourceNodeId).toBe(NODE_ID_1);
+    expect(edge?.targetNodeId).toBe(NODE_ID_2);
   });
 });

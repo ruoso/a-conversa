@@ -93,7 +93,7 @@ import { validateEvent } from '../../events/validate.js';
 import { validateAction } from '../../methodology/engine.js';
 import type { MarkMetaDisagreementAction } from '../../methodology/types.js';
 import { projectFromLog } from '../../projection/replay.js';
-import { loadBorrowedNodes } from '../../events/borrowed-nodes.js';
+import { loadBorrowedEntities } from '../../events/borrowed-entities.js';
 import { canSeeSession } from '../../sessions/visibility.js';
 import type { WsBroadcastBus } from '../broadcast/bus.js';
 import type { WsConnectionContext } from '../connection.js';
@@ -233,9 +233,9 @@ export function buildMarkMetaDisagreementHandler(
         [sessionId],
       );
       const priorEvents: Event[] = logRes.rows.map(rowToEvent);
-      // Resolve any cross-session borrowed nodes so rebuilding prior
+      // Resolve any cross-session borrowed entities so rebuilding prior
       // state on a citing session does not throw (Decision D4).
-      const borrowed = await loadBorrowedNodes(client, priorEvents);
+      const borrowed = await loadBorrowedEntities(client, priorEvents);
       const projection = projectFromLog(priorEvents, sessionId, borrowed);
 
       // 5. Build the `MethodologyAction.markMetaDisagreement` and run

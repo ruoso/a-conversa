@@ -6,7 +6,7 @@
 import type { Event } from '@a-conversa/shared-types';
 
 import { createEmptyProjection, type Projection } from './projection.js';
-import { applyEvent, seedBorrowedNodeForEvent, type BorrowedNode } from './replay.js';
+import { applyEvent, seedBorrowedEntityForEvent, type BorrowedEntities } from './replay.js';
 
 export class ReplayPositionError extends Error {
   override readonly name = 'ReplayPositionError';
@@ -36,7 +36,7 @@ export function projectAtPosition(
   events: readonly Event[],
   sessionId: string,
   position: number,
-  borrowed?: ReadonlyMap<string, BorrowedNode>,
+  borrowed?: BorrowedEntities,
 ): Projection {
   const headSequence = replayHeadSequence(events);
   assertValidPosition(position, headSequence);
@@ -44,11 +44,12 @@ export function projectAtPosition(
   const projection = createEmptyProjection(sessionId);
   for (const event of events) {
     if (event.sequence > position) break;
-    // Seed a borrowed cross-session node just-in-time, before its
-    // `entity-included` event applies — so it appears exactly at the
-    // citation, never from position 0 (Decision D1). Omitting `borrowed`
-    // preserves the throw on an unresolved cross-session inclusion.
-    seedBorrowedNodeForEvent(projection, event, borrowed);
+    // Seed a borrowed cross-session entity (and its transitive closure)
+    // just-in-time, before its `entity-included` event applies — so it
+    // appears exactly at the citation, never from position 0 (Decision
+    // D1). Omitting `borrowed` preserves the throw on an unresolved
+    // cross-session inclusion.
+    seedBorrowedEntityForEvent(projection, event, borrowed);
     applyEvent(projection, event);
   }
   return projection;

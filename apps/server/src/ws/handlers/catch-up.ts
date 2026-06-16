@@ -73,7 +73,7 @@ import type { Event, WsEnvelope } from '@a-conversa/shared-types';
 import type { DbPool } from '../../db.js';
 import { ApiError } from '../../errors.js';
 import { projectFromLog } from '../../projection/replay.js';
-import { loadBorrowedNodes } from '../../events/borrowed-nodes.js';
+import { loadBorrowedEntities } from '../../events/borrowed-entities.js';
 import { canSeeSession } from '../../sessions/visibility.js';
 import { emitPendingProposalStatusFrames } from '../broadcast/proposal-status.js';
 import type { WsConnectionContext } from '../connection.js';
@@ -549,10 +549,10 @@ export function buildCatchUpHandler(
         [sessionId, MAX_CATCH_UP_EVENTS_CEILING],
       );
       const events: Event[] = logRes.rows.map(rowToEvent);
-      // Resolve any cross-session borrowed nodes so the operate-console
+      // Resolve any cross-session borrowed entities so the operate-console
       // catch-up snapshot of a citing session renders the cited node
       // instead of throwing (Decision D4 / acceptance criterion 2).
-      const borrowed = await loadBorrowedNodes(opts.pool, events);
+      const borrowed = await loadBorrowedEntities(opts.pool, events);
       const projection = projectFromLog(events, sessionId, borrowed);
 
       const snapshot: WsEnvelope<'snapshot-state'> = {

@@ -105,8 +105,8 @@ import type { DbPool } from '../../db.js';
 import { getDefaultPool } from '../../db.js';
 import { deriveFacetStatus } from '../../projection/facet-status.js';
 import { Projection } from '../../projection/projection.js';
-import { projectFromLog, type BorrowedNode } from '../../projection/replay.js';
-import { loadBorrowedNodes } from '../../events/borrowed-nodes.js';
+import { projectFromLog, type BorrowedEntities } from '../../projection/replay.js';
+import { loadBorrowedEntities } from '../../events/borrowed-entities.js';
 import type { FacetName, FacetStatus } from '../../projection/types.js';
 
 import { wsBroadcastPlugin, type EventAppliedBusEvent, type WsBroadcastListener } from './bus.js';
@@ -162,14 +162,15 @@ export interface ProposalStatusBroadcastListenerOptions {
   /** Event loader — see `ProposalStatusEventLoader`. */
   readonly loadEvents: ProposalStatusEventLoader;
   /**
-   * Cross-session borrowed-node resolver — the seam onto
-   * `loadBorrowedNodes`. Optional: when omitted, the projection rebuild
-   * runs without a borrowed map, preserving the throw on a citing log
+   * Cross-session borrowed-entity resolver — the seam onto
+   * `loadBorrowedEntities`. Optional: when omitted, the projection rebuild
+   * runs without a borrowed closure, preserving the throw on a citing log
    * (which `deriveAndFanOut` already catches and logs as a skipped
    * derived broadcast). The plugin supplies a pool-backed resolver so a
-   * citing session derives status against its cited node (Decision D4).
+   * citing session derives status against its cited entity and its
+   * transitive closure (Decision D4).
    */
-  readonly loadBorrowed?: (events: readonly Event[]) => Promise<ReadonlyMap<string, BorrowedNode>>;
+  readonly loadBorrowed?: (events: readonly Event[]) => Promise<BorrowedEntities>;
   /** Logger for diagnostics + per-connection error isolation. */
   readonly log: FastifyBaseLogger;
 }
@@ -869,11 +870,10 @@ const wsProposalStatusBroadcastPluginAsync: FastifyPluginAsync<
     return loader(sessionId, upToSequence);
   };
 
-  // Cross-session borrowed-node resolver, lazily pool-backed like
+  // Cross-session borrowed-entity resolver, lazily pool-backed like
   // `loadEvents` (Decision D4).
-  const loadBorrowed = async (
-    events: readonly Event[],
-  ): Promise<ReadonlyMap<string, BorrowedNode>> => loadBorrowedNodes(ensurePool(), events);
+  const loadBorrowed = async (events: readonly Event[]): Promise<BorrowedEntities> =>
+    loadBorrowedEntities(ensurePool(), events);
 
   app.wsBroadcast.on(
     'event-applied',

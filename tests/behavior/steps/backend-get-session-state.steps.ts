@@ -66,6 +66,15 @@ const PROJECTED_NODE_ID = '66666666-6666-4666-8666-666666666666';
 const BORROWED_NODE_ID = '77777777-7777-4777-8777-777777777777';
 const BORROWED_NODE_WORDING = 'A claim minted in the source session.';
 
+// The cross-session cited edge + its two endpoint nodes (the transitive
+// closure the loader walks), and the cited annotation + its target node.
+const BORROWED_EDGE_SOURCE_NODE_ID = '88888888-8888-4888-8888-888888888888';
+const BORROWED_EDGE_TARGET_NODE_ID = '99999999-9999-4999-8999-999999999999';
+const BORROWED_EDGE_ID = 'a1a1a1a1-a1a1-4a1a-8a1a-a1a1a1a1a1a1';
+const BORROWED_ANNOTATION_TARGET_NODE_ID = 'a3a3a3a3-a3a3-4a3a-8a3a-a3a3a3a3a3a3';
+const BORROWED_ANNOTATION_ID = 'a2a2a2a2-a2a2-4a2a-8a2a-a2a2a2a2a2a2';
+const BORROWED_ANNOTATION_CONTENT = 'A note minted in the source session.';
+
 async function mostRecentSessionId(world: AConversaWorld): Promise<string> {
   const res = (await world.db.query(
     'SELECT id FROM sessions ORDER BY created_at DESC LIMIT 1',
@@ -228,6 +237,165 @@ Given(
   },
 );
 
+Given(
+  'a source session minted a public edge between two nodes, and a destination session cited the edge',
+  async function (this: AConversaWorld) {
+    const userRes = (await this.db.query(
+      `SELECT id FROM users WHERE oauth_subject = 'authelia:alice' LIMIT 1`,
+    )) as QueryResult<{ id: string }>;
+    const userId = userRes.rows[0]?.id;
+    assert.ok(userId, 'no alice users row — Background step missing');
+
+    const newSession = async (topic: string, createdAt: string): Promise<string> => {
+      const res = (await this.db.query(
+        `INSERT INTO sessions (host_user_id, privacy, topic, created_at)
+         VALUES ($1, 'public', $2, $3) RETURNING id`,
+        [userId, topic, createdAt],
+      )) as QueryResult<{ id: string }>;
+      return res.rows[0]!.id;
+    };
+    const seedEvent = async (
+      sessionId: string,
+      sequence: number,
+      kind: string,
+      payload: Record<string, unknown>,
+    ): Promise<void> => {
+      await this.db.query(
+        `INSERT INTO session_events (session_id, sequence, kind, actor, payload)
+         VALUES ($1, $2, $3, $4, $5::jsonb)`,
+        [sessionId, sequence, kind, userId, JSON.stringify(payload)],
+      );
+    };
+
+    // 1. Source session: two global `nodes` rows + a global `edges` row
+    //    between them — the loader's canonical source. The source log is
+    //    not needed (the loader resolves from the global tables by id).
+    await newSession('Source edge debate', '2026-05-09T09:00:00.000Z');
+    await this.db.query(
+      `INSERT INTO nodes (id, wording, created_by, created_at) VALUES ($1, $2, $3, $4)`,
+      [BORROWED_EDGE_SOURCE_NODE_ID, 'Source endpoint claim.', userId, '2026-05-09T09:00:01.000Z'],
+    );
+    await this.db.query(
+      `INSERT INTO nodes (id, wording, created_by, created_at) VALUES ($1, $2, $3, $4)`,
+      [BORROWED_EDGE_TARGET_NODE_ID, 'Target endpoint claim.', userId, '2026-05-09T09:00:02.000Z'],
+    );
+    await this.db.query(
+      `INSERT INTO edges (id, role, source_node_id, target_node_id, created_by, created_at)
+       VALUES ($1, 'supports', $2, $3, $4, $5)`,
+      [
+        BORROWED_EDGE_ID,
+        BORROWED_EDGE_SOURCE_NODE_ID,
+        BORROWED_EDGE_TARGET_NODE_ID,
+        userId,
+        '2026-05-09T09:00:03.000Z',
+      ],
+    );
+
+    // 2. Destination session cites the source edge: its log carries an
+    //    `entity-included(edge)` with NO in-log `edge-created`, plus the
+    //    durable `session_edges` grant. Created last → "the most recently
+    //    created session". headSequence = 2; the borrowed edge (and both
+    //    endpoint nodes) render at position >= 2.
+    const destId = await newSession('Destination edge debate', '2026-05-09T10:00:00.000Z');
+    await seedEvent(destId, 1, 'session-created', {
+      host_user_id: userId,
+      privacy: 'public',
+      solo: false,
+      topic: 'destination edge debate',
+      created_at: '2026-05-09T10:00:00Z',
+    });
+    await seedEvent(destId, 2, 'entity-included', {
+      entity_kind: 'edge',
+      entity_id: BORROWED_EDGE_ID,
+      included_by: userId,
+      included_at: '2026-05-09T10:00:01Z',
+    });
+    await this.db.query(
+      `INSERT INTO session_edges (session_id, edge_id, included_by, included_at)
+       VALUES ($1, $2, $3, $4)`,
+      [destId, BORROWED_EDGE_ID, userId, '2026-05-09T10:00:01Z'],
+    );
+  },
+);
+
+Given(
+  'a source session minted a public annotation on a node, and a destination session cited the annotation',
+  async function (this: AConversaWorld) {
+    const userRes = (await this.db.query(
+      `SELECT id FROM users WHERE oauth_subject = 'authelia:alice' LIMIT 1`,
+    )) as QueryResult<{ id: string }>;
+    const userId = userRes.rows[0]?.id;
+    assert.ok(userId, 'no alice users row — Background step missing');
+
+    const newSession = async (topic: string, createdAt: string): Promise<string> => {
+      const res = (await this.db.query(
+        `INSERT INTO sessions (host_user_id, privacy, topic, created_at)
+         VALUES ($1, 'public', $2, $3) RETURNING id`,
+        [userId, topic, createdAt],
+      )) as QueryResult<{ id: string }>;
+      return res.rows[0]!.id;
+    };
+    const seedEvent = async (
+      sessionId: string,
+      sequence: number,
+      kind: string,
+      payload: Record<string, unknown>,
+    ): Promise<void> => {
+      await this.db.query(
+        `INSERT INTO session_events (session_id, sequence, kind, actor, payload)
+         VALUES ($1, $2, $3, $4, $5::jsonb)`,
+        [sessionId, sequence, kind, userId, JSON.stringify(payload)],
+      );
+    };
+
+    // 1. Source session: a global `nodes` row + a global `annotations`
+    //    row targeting it. The loader resolves the annotation and walks
+    //    to its target node.
+    await newSession('Source annotation debate', '2026-05-09T09:00:00.000Z');
+    await this.db.query(
+      `INSERT INTO nodes (id, wording, created_by, created_at) VALUES ($1, $2, $3, $4)`,
+      [BORROWED_ANNOTATION_TARGET_NODE_ID, 'Annotated claim.', userId, '2026-05-09T09:00:01.000Z'],
+    );
+    await this.db.query(
+      `INSERT INTO annotations (id, kind, content, target_node_id, created_by, created_at)
+       VALUES ($1, 'note', $2, $3, $4, $5)`,
+      [
+        BORROWED_ANNOTATION_ID,
+        BORROWED_ANNOTATION_CONTENT,
+        BORROWED_ANNOTATION_TARGET_NODE_ID,
+        userId,
+        '2026-05-09T09:00:02.000Z',
+      ],
+    );
+
+    // 2. Destination session cites the source annotation: its log carries
+    //    an `entity-included(annotation)` with NO in-log
+    //    `annotation-created`, plus the durable `session_annotations`
+    //    grant. Created last → "the most recently created session".
+    //    headSequence = 2; the borrowed annotation (and its target node)
+    //    render at position >= 2.
+    const destId = await newSession('Destination annotation debate', '2026-05-09T10:00:00.000Z');
+    await seedEvent(destId, 1, 'session-created', {
+      host_user_id: userId,
+      privacy: 'public',
+      solo: false,
+      topic: 'destination annotation debate',
+      created_at: '2026-05-09T10:00:00Z',
+    });
+    await seedEvent(destId, 2, 'entity-included', {
+      entity_kind: 'annotation',
+      entity_id: BORROWED_ANNOTATION_ID,
+      included_by: userId,
+      included_at: '2026-05-09T10:00:01Z',
+    });
+    await this.db.query(
+      `INSERT INTO session_annotations (session_id, annotation_id, included_by, included_at)
+       VALUES ($1, $2, $3, $4)`,
+      [destId, BORROWED_ANNOTATION_ID, userId, '2026-05-09T10:00:01Z'],
+    );
+  },
+);
+
 // ============================================================
 // Whens
 // ============================================================
@@ -308,5 +476,69 @@ Then(
       'response body lacks a projection.nodes array',
     );
     assert.equal(body.projection?.nodes?.length, Number.parseInt(expectedRaw, 10));
+  },
+);
+
+Then(
+  /^the response body's projection\.edges array has (\d+) entr(?:y|ies)$/,
+  function (this: AConversaWorld, expectedRaw: string) {
+    const res = scratch(this).lastResponse;
+    assert.ok(res, 'no response captured');
+    const body = JSON.parse(res.body) as { projection?: { edges?: unknown[] } };
+    assert.ok(
+      Array.isArray(body.projection?.edges),
+      'response body lacks a projection.edges array',
+    );
+    assert.equal(body.projection?.edges?.length, Number.parseInt(expectedRaw, 10));
+  },
+);
+
+Then(
+  /^the response body's projection\.annotations array has (\d+) entr(?:y|ies)$/,
+  function (this: AConversaWorld, expectedRaw: string) {
+    const res = scratch(this).lastResponse;
+    assert.ok(res, 'no response captured');
+    const body = JSON.parse(res.body) as { projection?: { annotations?: unknown[] } };
+    assert.ok(
+      Array.isArray(body.projection?.annotations),
+      'response body lacks a projection.annotations array',
+    );
+    assert.equal(body.projection?.annotations?.length, Number.parseInt(expectedRaw, 10));
+  },
+);
+
+// Pins the borrowed edge's transitive closure: its endpoints are the two
+// borrowed nodes the loader walked to and seeded before the edge.
+Then(
+  /^the response body's projection\.edges\[0\] connects the two borrowed nodes$/,
+  function (this: AConversaWorld) {
+    const res = scratch(this).lastResponse;
+    assert.ok(res, 'no response captured');
+    const body = JSON.parse(res.body) as {
+      projection?: {
+        edges?: Array<{ sourceNodeId?: string | null; targetNodeId?: string | null }>;
+      };
+    };
+    const edge = body.projection?.edges?.[0];
+    assert.ok(edge, 'projection.edges is empty');
+    assert.equal(edge.sourceNodeId, BORROWED_EDGE_SOURCE_NODE_ID);
+    assert.equal(edge.targetNodeId, BORROWED_EDGE_TARGET_NODE_ID);
+  },
+);
+
+Then(
+  /^the response body's projection\.annotations\[0\]\.content is "([^"]*)"$/,
+  function (this: AConversaWorld, expected: string) {
+    const res = scratch(this).lastResponse;
+    assert.ok(res, 'no response captured');
+    const body = JSON.parse(res.body) as {
+      projection?: { annotations?: Array<{ content?: string }> };
+    };
+    const annotations = body.projection?.annotations;
+    assert.ok(
+      Array.isArray(annotations) && annotations.length > 0,
+      'projection.annotations is empty',
+    );
+    assert.equal(annotations[0]?.content, expected);
   },
 );

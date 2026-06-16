@@ -24,23 +24,22 @@ import type { Event } from '@a-conversa/shared-types';
 
 import { applyEventIncremental } from './incremental.js';
 import { Projection } from './projection.js';
-import { projectFromLog, type BorrowedNode } from './replay.js';
+import { projectFromLog, type BorrowedEntities } from './replay.js';
 import type { ProjectionChange } from './types.js';
 
 export type EventLoader = (sessionId: string) => Promise<Event[]>;
 
 /**
- * Resolver for cross-session borrowed nodes — the cache's seam onto
- * `loadBorrowedNodes` (`../events/borrowed-nodes.ts`), injected here
+ * Resolver for cross-session borrowed entities — the cache's seam onto
+ * `loadBorrowedEntities` (`../events/borrowed-entities.ts`), injected here
  * rather than imported so the cache class stays decoupled from `pg`
  * (same rationale as `EventLoader`). When omitted, hydration projects
- * without a borrowed map — preserving today's throw on a citing log; the
- * production wiring supplies a pool-backed resolver so a citing session
- * hydrates its cited node (Decision D4).
+ * without a borrowed closure — preserving today's throw on a citing log;
+ * the production wiring supplies a pool-backed resolver so a citing
+ * session hydrates its cited entity and its transitive closure (Decision
+ * D4).
  */
-export type BorrowedNodeLoader = (
-  events: readonly Event[],
-) => Promise<ReadonlyMap<string, BorrowedNode>>;
+export type BorrowedEntityLoader = (events: readonly Event[]) => Promise<BorrowedEntities>;
 
 interface CachedEntry {
   projection: Projection;
@@ -51,13 +50,13 @@ const DEFAULT_IDLE_TIMEOUT_MS = 5 * 60 * 1000;
 
 export interface ProjectionCacheOptions {
   loader: EventLoader;
-  borrowedLoader?: BorrowedNodeLoader;
+  borrowedLoader?: BorrowedEntityLoader;
   idleTimeoutMs?: number;
 }
 
 export class ProjectionCache {
   readonly #loader: EventLoader;
-  readonly #borrowedLoader: BorrowedNodeLoader | undefined;
+  readonly #borrowedLoader: BorrowedEntityLoader | undefined;
   readonly #idleTimeoutMs: number;
   readonly #entries = new Map<string, CachedEntry>();
   readonly #inFlight = new Map<string, Promise<Projection>>();

@@ -24,9 +24,12 @@ import { deriveFacetStatus } from './facet-status.js';
 import { createEmptyProjection } from './projection.js';
 import {
   applyEvent,
-  collectBorrowedNodeIds,
+  collectBorrowedEntityIds,
   projectFromLog,
   ReplayError,
+  type BorrowedAnnotation,
+  type BorrowedEdge,
+  type BorrowedEntities,
   type BorrowedNode,
 } from './replay.js';
 
@@ -642,9 +645,57 @@ describe('applyEvent — entity-included', () => {
 });
 
 // ---------------------------------------------------------------
-// Cross-session borrowed-node rendering loader.
-// Refinement: xsession_inclusion_render_loader (acceptance criterion 4).
+// Cross-session borrowed-entity rendering loader.
+// Refinement: xsession_inclusion_edge_annotation_render_loader
+//   (acceptance criteria 1, 2, 5), generalizing the node-only
+//   xsession_inclusion_render_loader.
 // ---------------------------------------------------------------
+
+const EDGE_ID_2 = 'a1a1a1a1-a1a1-4a1a-8a1a-a1a1a1a1a1a1';
+const ANNOTATION_ID_2 = 'a2a2a2a2-a2a2-4a2a-8a2a-a2a2a2a2a2a2';
+
+// Helper: build a `BorrowedEntities` closure from any partial set of
+// per-kind seed lists. The seed step keys off these three maps.
+function borrowedOf(parts: {
+  nodes?: BorrowedNode[];
+  edges?: BorrowedEdge[];
+  annotations?: BorrowedAnnotation[];
+}): BorrowedEntities {
+  return {
+    nodes: new Map((parts.nodes ?? []).map((n) => [n.id, n])),
+    edges: new Map((parts.edges ?? []).map((e) => [e.id, e])),
+    annotations: new Map((parts.annotations ?? []).map((a) => [a.id, a])),
+  };
+}
+
+function borrowedNode(id: string, wording: string): BorrowedNode {
+  return { id, wording, createdBy: DEBATER_B_ID, createdAt: T0 };
+}
+
+function nodeEndpointEdge(id: string, sourceNodeId: string, targetNodeId: string): BorrowedEdge {
+  return {
+    id,
+    role: 'supports',
+    sourceNodeId,
+    sourceAnnotationId: null,
+    targetNodeId,
+    targetAnnotationId: null,
+    createdBy: DEBATER_B_ID,
+    createdAt: T0,
+  };
+}
+
+function nodeTargetAnnotation(id: string, targetNodeId: string): BorrowedAnnotation {
+  return {
+    id,
+    kind: 'note',
+    content: 'A borrowed note.',
+    targetNodeId,
+    targetEdgeId: null,
+    createdBy: DEBATER_B_ID,
+    createdAt: T0,
+  };
+}
 
 // A destination log that cites a node created in another session: it
 // carries an `entity-included(node)` event but no `node-created` for
@@ -667,6 +718,28 @@ function destinationLogCitingForeignNode(): Event[] {
   ];
 }
 
+// A destination log that cites an edge created in another session.
+function destinationLogCitingForeignEntity(
+  entityKind: 'node' | 'edge' | 'annotation',
+  entityId: string,
+): Event[] {
+  return [
+    makeEvent(1, 'session-created', HOST_ID, T0, {
+      host_user_id: HOST_ID,
+      privacy: 'public',
+      solo: false,
+      topic: 'Destination',
+      created_at: T0,
+    }),
+    makeEvent(2, 'entity-included', MODERATOR_ID, T1, {
+      entity_kind: entityKind,
+      entity_id: entityId,
+      included_by: MODERATOR_ID,
+      included_at: T1,
+    }),
+  ];
+}
+
 const BORROWED_NODE_1: BorrowedNode = {
   id: NODE_ID_1,
   wording: 'A claim minted in the source session.',
@@ -674,8 +747,8 @@ const BORROWED_NODE_1: BorrowedNode = {
   createdAt: T0,
 };
 
-describe('collectBorrowedNodeIds', () => {
-  it('a native-only log (node-created then entity-included) yields an empty set', () => {
+describe('collectBorrowedEntityIds', () => {
+  it('a native-only log (node-created then entity-included) yields no borrowed ids', () => {
     const events: Event[] = [
       makeEvent(1, 'node-created', DEBATER_A_ID, T0, {
         node_id: NODE_ID_1,
@@ -690,16 +763,22 @@ describe('collectBorrowedNodeIds', () => {
         included_at: T1,
       }),
     ];
-    expect(collectBorrowedNodeIds(events)).toEqual(new Set());
+    const ids = collectBorrowedEntityIds(events);
+    expect(ids.nodes).toEqual(new Set());
+    expect(ids.edges).toEqual(new Set());
+    expect(ids.annotations).toEqual(new Set());
   });
 
-  it('a borrowed-node log (entity-included with no in-log node-created) yields the borrowed id', () => {
-    expect(collectBorrowedNodeIds(destinationLogCitingForeignNode())).toEqual(new Set([NODE_ID_1]));
+  it('a borrowed-node log (entity-included with no in-log node-created) yields the borrowed node id', () => {
+    const ids = collectBorrowedEntityIds(destinationLogCitingForeignNode());
+    expect(ids.nodes).toEqual(new Set([NODE_ID_1]));
+    expect(ids.edges).toEqual(new Set());
+    expect(ids.annotations).toEqual(new Set());
   });
 
-  it('a mixed log yields only the borrowed id, not the native one', () => {
+  it('distinguishes native vs. borrowed per kind (node / edge / annotation)', () => {
     const events: Event[] = [
-      // Native: created then included in the same log.
+      // Native node: created then included in the same log.
       makeEvent(1, 'node-created', DEBATER_A_ID, T0, {
         node_id: NODE_ID_2,
         wording: 'native',
@@ -712,21 +791,54 @@ describe('collectBorrowedNodeIds', () => {
         included_by: MODERATOR_ID,
         included_at: T1,
       }),
-      // Borrowed: included with no in-log node-created.
+      // Borrowed node: included with no in-log node-created.
       makeEvent(3, 'entity-included', MODERATOR_ID, T2, {
         entity_kind: 'node',
         entity_id: NODE_ID_1,
         included_by: MODERATOR_ID,
         included_at: T2,
       }),
+      // Borrowed edge: included with no in-log edge-created.
+      makeEvent(4, 'entity-included', MODERATOR_ID, T3, {
+        entity_kind: 'edge',
+        entity_id: EDGE_ID_1,
+        included_by: MODERATOR_ID,
+        included_at: T3,
+      }),
+      // Native annotation: created then included in the same log.
+      makeEvent(5, 'annotation-created', DEBATER_A_ID, T3, {
+        annotation_id: ANNOTATION_ID_1,
+        kind: 'note',
+        content: 'native note',
+        target_node_id: NODE_ID_2,
+        target_edge_id: null,
+        created_by: DEBATER_A_ID,
+        created_at: T3,
+      }),
+      makeEvent(6, 'entity-included', MODERATOR_ID, T4, {
+        entity_kind: 'annotation',
+        entity_id: ANNOTATION_ID_1,
+        included_by: MODERATOR_ID,
+        included_at: T4,
+      }),
+      // Borrowed annotation: included with no in-log annotation-created.
+      makeEvent(7, 'entity-included', MODERATOR_ID, T4, {
+        entity_kind: 'annotation',
+        entity_id: ANNOTATION_ID_2,
+        included_by: MODERATOR_ID,
+        included_at: T4,
+      }),
     ];
-    expect(collectBorrowedNodeIds(events)).toEqual(new Set([NODE_ID_1]));
+    const ids = collectBorrowedEntityIds(events);
+    expect(ids.nodes).toEqual(new Set([NODE_ID_1]));
+    expect(ids.edges).toEqual(new Set([EDGE_ID_1]));
+    expect(ids.annotations).toEqual(new Set([ANNOTATION_ID_2]));
   });
 });
 
 describe('projectFromLog — borrowed-node seeding', () => {
-  it('with a borrowed map, a destination log citing a foreign node projects without throwing and renders the cited node', () => {
-    const borrowed = new Map<string, BorrowedNode>([[NODE_ID_1, BORROWED_NODE_1]]);
+  it('with a borrowed closure, a destination log citing a foreign node projects without throwing and renders the cited node', () => {
+    const borrowed = borrowedOf({ nodes: [BORROWED_NODE_1] });
     const projection = projectFromLog(destinationLogCitingForeignNode(), SESSION_ID, borrowed);
     const node = projection.getNode(NODE_ID_1);
     expect(node).toBeDefined();
@@ -736,16 +848,16 @@ describe('projectFromLog — borrowed-node seeding', () => {
     expect(projection.lastAppliedSequence).toBe(2);
   });
 
-  it('an empty/omitted borrowed map reproduces the existing ReplayError on a citing log', () => {
+  it('an empty/omitted borrowed closure reproduces the existing ReplayError on a citing log', () => {
     expect(() => projectFromLog(destinationLogCitingForeignNode(), SESSION_ID)).toThrow(
       ReplayError,
     );
-    expect(() => projectFromLog(destinationLogCitingForeignNode(), SESSION_ID, new Map())).toThrow(
-      ReplayError,
-    );
+    expect(() =>
+      projectFromLog(destinationLogCitingForeignNode(), SESSION_ID, borrowedOf({})),
+    ).toThrow(ReplayError);
   });
 
-  it('leaves a native node untouched even when an (irrelevant) borrowed map is supplied', () => {
+  it('leaves a native node untouched even when an (irrelevant) borrowed closure is supplied', () => {
     const events: Event[] = [
       makeEvent(1, 'node-created', DEBATER_A_ID, T0, {
         node_id: NODE_ID_1,
@@ -760,13 +872,109 @@ describe('projectFromLog — borrowed-node seeding', () => {
         included_at: T1,
       }),
     ];
-    // The borrowed map would seed a *different* wording — but the node
-    // is native (created in-log), so the seed must not fire.
-    const borrowed = new Map<string, BorrowedNode>([
-      [NODE_ID_1, { ...BORROWED_NODE_1, wording: 'WRONG' }],
-    ]);
+    // The borrowed closure would seed a *different* wording — but the
+    // node is native (created in-log), so the seed must not fire.
+    const borrowed = borrowedOf({ nodes: [{ ...BORROWED_NODE_1, wording: 'WRONG' }] });
     const projection = projectFromLog(events, SESSION_ID, borrowed);
     expect(projection.getNode(NODE_ID_1)?.wording).toBe('native wording');
+  });
+});
+
+describe('projectFromLog — borrowed edge/annotation closure seeding', () => {
+  it('seeds a cited edge with two borrowed endpoint nodes — both nodes and the edge present after the citation', () => {
+    const borrowed = borrowedOf({
+      nodes: [borrowedNode(NODE_ID_1, 'Source claim'), borrowedNode(NODE_ID_2, 'Target claim')],
+      edges: [nodeEndpointEdge(EDGE_ID_1, NODE_ID_1, NODE_ID_2)],
+    });
+    const projection = projectFromLog(
+      destinationLogCitingForeignEntity('edge', EDGE_ID_1),
+      SESSION_ID,
+      borrowed,
+    );
+    expect(projection.getNode(NODE_ID_1)?.wording).toBe('Source claim');
+    expect(projection.getNode(NODE_ID_2)?.wording).toBe('Target claim');
+    const edge = projection.getEdge(EDGE_ID_1);
+    expect(edge).toBeDefined();
+    expect(edge?.role).toBe('supports');
+    expect(edge?.sourceNodeId).toBe(NODE_ID_1);
+    expect(edge?.targetNodeId).toBe(NODE_ID_2);
+    expect(projection.lastAppliedSequence).toBe(2);
+  });
+
+  it('seeds a cited annotation whose target is a borrowed edge — the target edge and its endpoints are present before the annotation', () => {
+    const borrowed = borrowedOf({
+      nodes: [borrowedNode(NODE_ID_1, 'Source'), borrowedNode(NODE_ID_2, 'Target')],
+      edges: [nodeEndpointEdge(EDGE_ID_1, NODE_ID_1, NODE_ID_2)],
+      annotations: [
+        {
+          id: ANNOTATION_ID_1,
+          kind: 'note',
+          content: 'A note on the edge.',
+          targetNodeId: null,
+          targetEdgeId: EDGE_ID_1,
+          createdBy: DEBATER_B_ID,
+          createdAt: T0,
+        },
+      ],
+    });
+    const projection = projectFromLog(
+      destinationLogCitingForeignEntity('annotation', ANNOTATION_ID_1),
+      SESSION_ID,
+      borrowed,
+    );
+    // The whole closure is present: endpoint nodes, the target edge, the
+    // annotation itself.
+    expect(projection.getNode(NODE_ID_1)).toBeDefined();
+    expect(projection.getNode(NODE_ID_2)).toBeDefined();
+    expect(projection.getEdge(EDGE_ID_1)?.targetNodeId).toBe(NODE_ID_2);
+    const annotation = projection.getAnnotation(ANNOTATION_ID_1);
+    expect(annotation?.content).toBe('A note on the edge.');
+    expect(annotation?.targetEdgeId).toBe(EDGE_ID_1);
+  });
+
+  it('resolves a polymorphic annotation endpoint when a cited edge has an annotation as one endpoint', () => {
+    // EDGE_ID_2: source = annotation ANNOTATION_ID_2, target = node
+    // NODE_ID_3. The annotation in turn targets node NODE_ID_1.
+    const borrowed = borrowedOf({
+      nodes: [borrowedNode(NODE_ID_1, 'Annotated claim'), borrowedNode(NODE_ID_3, 'Edge target')],
+      edges: [
+        {
+          id: EDGE_ID_2,
+          role: 'supports',
+          sourceNodeId: null,
+          sourceAnnotationId: ANNOTATION_ID_2,
+          targetNodeId: NODE_ID_3,
+          targetAnnotationId: null,
+          createdBy: DEBATER_B_ID,
+          createdAt: T0,
+        },
+      ],
+      annotations: [nodeTargetAnnotation(ANNOTATION_ID_2, NODE_ID_1)],
+    });
+    const projection = projectFromLog(
+      destinationLogCitingForeignEntity('edge', EDGE_ID_2),
+      SESSION_ID,
+      borrowed,
+    );
+    expect(projection.getNode(NODE_ID_1)).toBeDefined();
+    expect(projection.getNode(NODE_ID_3)).toBeDefined();
+    expect(projection.getAnnotation(ANNOTATION_ID_2)?.targetNodeId).toBe(NODE_ID_1);
+    const edge = projection.getEdge(EDGE_ID_2);
+    expect(edge?.sourceAnnotationId).toBe(ANNOTATION_ID_2);
+    expect(edge?.targetNodeId).toBe(NODE_ID_3);
+  });
+
+  it('throws the loader integrity error when a cited edge has an unresolvable transitive dependency', () => {
+    // The edge is resolved, but its target node was NOT loaded into the
+    // closure — a referential-integrity violation with no downstream
+    // guard. The seed step must throw rather than seed a dangling edge.
+    const borrowed = borrowedOf({
+      nodes: [borrowedNode(NODE_ID_1, 'Source')],
+      edges: [nodeEndpointEdge(EDGE_ID_1, NODE_ID_1, NODE_ID_2)],
+    });
+    expect(() =>
+      projectFromLog(destinationLogCitingForeignEntity('edge', EDGE_ID_1), SESSION_ID, borrowed),
+    ).toThrow(ReplayError);
   });
 });
 
