@@ -61,3 +61,18 @@ Feature: GET /sessions/:id/state — projected state at a log position
     When I GET the state at position 99 for the most recently created session
     Then the response status is 400
     And the response body's error.code is "validation-failed"
+
+  # Cross-session cited-node rendering loader: the destination log carries
+  # an `entity-included(node)` for a node created in another session (no
+  # in-log `node-created`). The read-side loader resolves the borrowed
+  # node from the global `nodes` table and seeds it at the citation point,
+  # so the projection renders it instead of throwing a ReplayError.
+  # Refinement: xsession_inclusion_render_loader (acceptance criterion 5).
+  Scenario: A destination session that cited a foreign node renders the borrowed node
+    Given a source session minted a public node, and a destination session cited it
+    When I GET the state at position 2 for the most recently created session
+    Then the response status is 200
+    And the response body's sequence is 2
+    And the response body's projection.lastAppliedSequence is 2
+    And the response body's projection.nodes array has 1 entry
+    And the response body's projection.nodes[0].wording is "A claim minted in the source session."

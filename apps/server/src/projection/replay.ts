@@ -1535,8 +1535,116 @@ export function applyEvent(projection: Projection, event: Event): ProjectionChan
   return changes;
 }
 
-export function projectFromLog(events: readonly Event[], sessionId: string): Projection {
+// ---------------------------------------------------------------
+// Cross-session borrowed-node loader seam.
+// ---------------------------------------------------------------
+//
+// A *borrowed* node is one a session references via an
+// `entity-included(node)` event without ever having created it in its
+// own log — the `node-created` event lives in the *source* session's
+// log (per `xsession_inclusion_render_loader`). The destination
+// projection therefore has no node to satisfy `handleEntityIncluded`'s
+// presence check, which throws. The read-side loader closes that gap:
+// it collects the borrowed ids, resolves their content from the global
+// `nodes` table (the canonical row `materializeEntityRow` writes on
+// creation), and seeds each into the projection *just-in-time* —
+// immediately before its `entity-included` event — so the node appears
+// at the citation point, not from sequence 0 (Decision D1).
+//
+// **Why seed storage instead of splicing a synthetic `node-created`
+// event** — the dispatcher enforces a *dense* sequence
+// (`event.sequence === lastAppliedSequence + 1`) and derives
+// `lastAppliedSequence` from the real stream, which catch-up returns to
+// the client as its reconnect cursor. A synthetic sequence-bearing
+// event breaks the density check or inflates the cursor; seeding the
+// `addNode` mutation directly touches no sequence numbers and keeps the
+// cursor truthful (Decision D1).
+
+/**
+ * The resolved content of a borrowed node — exactly the `addNode` seed
+ * shape `handleNodeCreated` builds from a `node-created` payload. The
+ * loader resolves these from the global `nodes` table by id.
+ */
+export interface BorrowedNode {
+  readonly id: string;
+  readonly wording: string;
+  readonly createdBy: string;
+  readonly createdAt: string;
+}
+
+/**
+ * Collect the node ids a log *borrows* — referenced by an
+ * `entity-included(node)` event with no earlier in-log `node-created`
+ * for the same id. A node created earlier in the same log is *native*
+ * (`handleNodeCreated` already added it); re-seeding it would trip
+ * `addNode`'s already-present invariant, so it is deliberately excluded.
+ *
+ * Pure (no DB) so the projection fold stays unit-testable without a
+ * database (ADR 0022). The DB resolve step lives in
+ * `apps/server/src/events/borrowed-nodes.ts`.
+ */
+export function collectBorrowedNodeIds(events: readonly Event[]): Set<string> {
+  const createdInLog = new Set<string>();
+  const borrowed = new Set<string>();
+  for (const event of events) {
+    if (event.kind === 'node-created') {
+      createdInLog.add(event.payload.node_id);
+    } else if (event.kind === 'entity-included' && event.payload.entity_kind === 'node') {
+      if (!createdInLog.has(event.payload.entity_id)) {
+        borrowed.add(event.payload.entity_id);
+      }
+    }
+  }
+  return borrowed;
+}
+
+/**
+ * Seed a borrowed node into projection storage immediately before its
+ * `entity-included(node)` event, if a pre-resolved seed exists and the
+ * node is not already present. A no-op for every other event kind, for
+ * native nodes (already in the projection), and for an id absent from
+ * `borrowed` (the loader could not resolve it — left unseeded so the
+ * existing `handleEntityIncluded` `ReplayError` fires loudly rather than
+ * silently dropping the citation, per the refinement's "loud, not
+ * silent" rule).
+ *
+ * Touches no sequence numbers — `lastAppliedSequence` advances only when
+ * `applyEvent` consumes the real `entity-included` event next.
+ */
+export function seedBorrowedNodeForEvent(
+  projection: Projection,
+  event: Event,
+  borrowed: ReadonlyMap<string, BorrowedNode> | undefined,
+): void {
+  if (borrowed === undefined) return;
+  if (event.kind !== 'entity-included' || event.payload.entity_kind !== 'node') return;
+  const seed = borrowed.get(event.payload.entity_id);
+  if (seed === undefined) return;
+  if (projection.getNode(seed.id) !== undefined) return;
+  projection.addNode({
+    id: seed.id,
+    wording: seed.wording,
+    createdBy: seed.createdBy,
+    createdAt: seed.createdAt,
+  });
+}
+
+/**
+ * On-load fold. Pass an optional pre-resolved `borrowed` map (from
+ * `loadBorrowedNodes`) to seed cross-session cited nodes at their
+ * citation point; omit it to preserve today's behavior exactly (a
+ * destination log that cites a foreign node throws in
+ * `handleEntityIncluded`).
+ */
+export function projectFromLog(
+  events: readonly Event[],
+  sessionId: string,
+  borrowed?: ReadonlyMap<string, BorrowedNode>,
+): Projection {
   const projection = createEmptyProjection(sessionId);
-  for (const event of events) applyEvent(projection, event);
+  for (const event of events) {
+    seedBorrowedNodeForEvent(projection, event, borrowed);
+    applyEvent(projection, event);
+  }
   return projection;
 }

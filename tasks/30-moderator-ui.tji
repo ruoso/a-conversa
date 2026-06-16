@@ -392,6 +392,12 @@ task moderator_ui "Moderator UI" {
         surfaces.
       ->8-
     }
+    task xsession_inclusion_destination_canvas_render "Render cross-session cited nodes on the destination operate-console canvas" {
+      effort 1.5d
+      allocate team
+      depends !mod_node_rendering, backend.cross_session_permissions.xsession_inclusion_render_loader
+      note "Source-of-debt: xsession_inclusion_render_loader closer (2026-06-15). The server-side borrowed-node loader (xsession_inclusion_render_loader) proves the server projection is correct, but the moderator canvas renders from the WS event log via projectNodes, which only handles node-created; a borrowed node arrives only via entity-included (carrying no wording), so the canvas stays blank. Fix requires: (1) deliver borrowed-node wording through the WS catch-up slice-replay or a side-channel so the client has the content; (2) teach projectNodes / applySnapshot to seed borrowed nodes from entity-included events; (3) repay sp_e2e's deferred Playwright canvas assertion (criterion 6 of tasks/refinements/backend/xsession_inclusion_render_loader.md). Source refinement: tasks/refinements/backend/xsession_inclusion_render_loader.md."
+    }
   }
 
   task mod_capture_flow "F1 — Capture a new statement" {

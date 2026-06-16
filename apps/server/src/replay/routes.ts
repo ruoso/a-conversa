@@ -38,6 +38,7 @@ import {
   readSessionEventsPage,
   readSessionSnapshots,
 } from '../events/read.js';
+import { loadBorrowedNodes } from '../events/borrowed-nodes.js';
 import { projectAtPosition, ReplayPositionError } from '../projection/at-position.js';
 import { computeAllDiagnostics } from '../diagnostics/index.js';
 import { canReplaySessionAnonymously, canSeeSession } from '../sessions/visibility.js';
@@ -914,8 +915,12 @@ const replayRoutesPluginAsync: FastifyPluginAsync<ReplayRoutesOptions> = async (
       // sequence, so a truncated read would make an out-of-range position
       // indistinguishable from the head (refinement Decisions §2).
       const events = await readSessionEventLog(pool, { sessionId });
+      // Resolve any cross-session borrowed nodes so the replay-of-record
+      // for a citing session renders the cited node instead of 500-ing
+      // (acceptance criterion 2).
+      const borrowed = await loadBorrowedNodes(pool, events);
       try {
-        const projection = projectAtPosition(events, sessionId, position);
+        const projection = projectAtPosition(events, sessionId, position, borrowed);
         return reply.code(200).send({
           sessionId,
           sequence: position,
@@ -1045,8 +1050,11 @@ const replayRoutesPluginAsync: FastifyPluginAsync<ReplayRoutesOptions> = async (
       // `Projection` class directly; only the diagnostics they yield cross
       // the wire — refinement Decisions §8).
       const events = await readSessionEventLog(pool, { sessionId });
+      // Resolve any cross-session borrowed nodes so diagnostics for a
+      // citing session run instead of 500-ing (acceptance criterion 2).
+      const borrowed = await loadBorrowedNodes(pool, events);
       try {
-        const projection = projectAtPosition(events, sessionId, position);
+        const projection = projectAtPosition(events, sessionId, position, borrowed);
         const diagnostics = computeAllDiagnostics(projection);
         return reply.code(200).send({ diagnostics });
       } catch (err) {

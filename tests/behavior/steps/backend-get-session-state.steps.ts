@@ -61,6 +61,11 @@ const TEST_SESSION_SECRET = 'test-session-secret';
 // A deterministic node id, so the projection-shape Thens can be precise.
 const PROJECTED_NODE_ID = '66666666-6666-4666-8666-666666666666';
 
+// The cross-session cited node — minted in a source session (lands in
+// the global `nodes` table), then borrowed by a destination session.
+const BORROWED_NODE_ID = '77777777-7777-4777-8777-777777777777';
+const BORROWED_NODE_WORDING = 'A claim minted in the source session.';
+
 async function mostRecentSessionId(world: AConversaWorld): Promise<string> {
   const res = (await world.db.query(
     'SELECT id FROM sessions ORDER BY created_at DESC LIMIT 1',
@@ -142,6 +147,87 @@ Given(
   },
 );
 
+Given(
+  'a source session minted a public node, and a destination session cited it',
+  async function (this: AConversaWorld) {
+    // alice (Background) is the host of both sessions and the creator /
+    // includer of the node — a real `users` row satisfying every FK.
+    const userRes = (await this.db.query(
+      `SELECT id FROM users WHERE oauth_subject = 'authelia:alice' LIMIT 1`,
+    )) as QueryResult<{ id: string }>;
+    const userId = userRes.rows[0]?.id;
+    assert.ok(userId, 'no alice users row — Background step missing');
+
+    const newSession = async (topic: string, createdAt: string): Promise<string> => {
+      const res = (await this.db.query(
+        `INSERT INTO sessions (host_user_id, privacy, topic, created_at)
+         VALUES ($1, 'public', $2, $3) RETURNING id`,
+        [userId, topic, createdAt],
+      )) as QueryResult<{ id: string }>;
+      return res.rows[0]!.id;
+    };
+    const seedEvent = async (
+      sessionId: string,
+      sequence: number,
+      kind: string,
+      payload: Record<string, unknown>,
+    ): Promise<void> => {
+      await this.db.query(
+        `INSERT INTO session_events (session_id, sequence, kind, actor, payload)
+         VALUES ($1, $2, $3, $4, $5::jsonb)`,
+        [sessionId, sequence, kind, userId, JSON.stringify(payload)],
+      );
+    };
+
+    // 1. Source session creates a node — the global `nodes` row is the
+    //    loader's canonical source of truth (what `materializeEntityRow`
+    //    writes on creation).
+    const sourceId = await newSession('Source debate', '2026-05-09T09:00:00.000Z');
+    await this.db.query(
+      `INSERT INTO nodes (id, wording, created_by, created_at) VALUES ($1, $2, $3, $4)`,
+      [BORROWED_NODE_ID, BORROWED_NODE_WORDING, userId, '2026-05-09T09:00:01.000Z'],
+    );
+    await seedEvent(sourceId, 1, 'session-created', {
+      host_user_id: userId,
+      privacy: 'public',
+      solo: false,
+      topic: 'source debate',
+      created_at: '2026-05-09T09:00:00Z',
+    });
+    await seedEvent(sourceId, 2, 'node-created', {
+      node_id: BORROWED_NODE_ID,
+      wording: BORROWED_NODE_WORDING,
+      created_by: userId,
+      created_at: '2026-05-09T09:00:01Z',
+    });
+
+    // 2. Destination session cites the source node: its log carries an
+    //    `entity-included(node)` with NO in-log `node-created`, plus the
+    //    durable `session_nodes` grant. Created last → "the most recently
+    //    created session". headSequence = 2; the borrowed node renders at
+    //    position >= 2.
+    const destId = await newSession('Destination debate', '2026-05-09T10:00:00.000Z');
+    await seedEvent(destId, 1, 'session-created', {
+      host_user_id: userId,
+      privacy: 'public',
+      solo: false,
+      topic: 'destination debate',
+      created_at: '2026-05-09T10:00:00Z',
+    });
+    await seedEvent(destId, 2, 'entity-included', {
+      entity_kind: 'node',
+      entity_id: BORROWED_NODE_ID,
+      included_by: userId,
+      included_at: '2026-05-09T10:00:01Z',
+    });
+    await this.db.query(
+      `INSERT INTO session_nodes (session_id, node_id, included_by, included_at)
+       VALUES ($1, $2, $3, $4)`,
+      [destId, BORROWED_NODE_ID, userId, '2026-05-09T10:00:01Z'],
+    );
+  },
+);
+
 // ============================================================
 // Whens
 // ============================================================
@@ -193,6 +279,20 @@ Then(
     assert.ok(res, 'no response captured');
     const body = JSON.parse(res.body) as { projection?: { lastAppliedSequence?: number } };
     assert.equal(body.projection?.lastAppliedSequence, Number.parseInt(expectedRaw, 10));
+  },
+);
+
+Then(
+  /^the response body's projection\.nodes\[0\]\.wording is "([^"]*)"$/,
+  function (this: AConversaWorld, expected: string) {
+    const res = scratch(this).lastResponse;
+    assert.ok(res, 'no response captured');
+    const body = JSON.parse(res.body) as {
+      projection?: { nodes?: Array<{ wording?: string }> };
+    };
+    const nodes = body.projection?.nodes;
+    assert.ok(Array.isArray(nodes) && nodes.length > 0, 'projection.nodes is empty');
+    assert.equal(nodes[0]?.wording, expected);
   },
 );
 

@@ -234,8 +234,15 @@ task backend "Backend" {
     task xsession_inclusion_render_loader "Cross-session cited-node rendering loader for the destination operate console" {
       effort 1d
       allocate team
+      complete 100
       depends !entity_inclusion_endpoint
-      note "Source-of-debt: solo_prep.sp_e2e (this commit). The destination-side projection handler in apps/server/src/projection/replay.ts:358-399 (handleEntityIncluded) has no loader that synthesizes a borrowed node-created event ahead of the entity-included event, so projectFromLog throws when the destination log contains a cross-session inclusion. The cite step in sp_e2e pinned coverage at the event-log seam (GET /events) per Decision D2 — canvas rendering of the cited node is unverified. Blocked until this loader is wired. Distinct from xsession_native_edge_annotation_materialization (source-side join tables)."
+      note "Source-of-debt: solo_prep.sp_e2e (this commit). The destination-side projection handler in apps/server/src/projection/replay.ts:358-399 (handleEntityIncluded) has no loader that synthesizes a borrowed node-created event ahead of the entity-included event, so projectFromLog throws when the destination log contains a cross-session inclusion. The cite step in sp_e2e pinned coverage at the event-log seam (GET /events) per Decision D2 — canvas rendering of the cited node is unverified. Blocked until this loader is wired. Distinct from xsession_native_edge_annotation_materialization (source-side join tables). Refinement: tasks/refinements/backend/xsession_inclusion_render_loader.md"
+    }
+    task xsession_inclusion_edge_annotation_render_loader "Extend borrowed-node loader to cover cross-session cited edges and annotations" {
+      effort 1d
+      allocate team
+      depends !xsession_inclusion_render_loader
+      note "Source-of-debt: xsession_inclusion_render_loader (commit closing that task). Extends collectBorrowedNodeIds / loadBorrowedNodes / seed logic to resolve borrowed edges (and their endpoint nodes) and borrowed annotations (and their target node/edge) in FK order before each entity-included event. No flow cites an edge or annotation today (Decision D5 of the source refinement), so this is deferred until a cross-session edge/annotation citation use-case materialises. Refinement: tasks/refinements/backend/xsession_inclusion_render_loader.md (Decision D5)."
     }
     task xsession_native_edge_annotation_materialization "Materialize session_edges/session_annotations for natively-created edges and annotations" {
       effort 1d

@@ -139,6 +139,7 @@ import { findProposal } from '../../methodology/primitives.js';
 import type { EventToAppendEnvelope } from '../../methodology/types.js';
 import type { PendingProposal, Projection } from '../../projection/index.js';
 import { projectFromLog } from '../../projection/replay.js';
+import { loadBorrowedNodes } from '../../events/borrowed-nodes.js';
 import { canSeeSession } from '../../sessions/visibility.js';
 import type { WsBroadcastBus } from '../broadcast/bus.js';
 import type { WsConnectionContext } from '../connection.js';
@@ -281,7 +282,10 @@ export function buildWithdrawProposalHandler(
         [sessionId],
       );
       const priorEvents: Event[] = logRes.rows.map(rowToEvent);
-      const projection = projectFromLog(priorEvents, sessionId);
+      // Resolve any cross-session borrowed nodes so rebuilding prior
+      // state on a citing session does not throw (Decision D4).
+      const borrowed = await loadBorrowedNodes(client, priorEvents);
+      const projection = projectFromLog(priorEvents, sessionId, borrowed);
 
       // 5. Proposal-state check. `findProposal` returns `null` (not
       //    found), or a discriminated record naming one of the three

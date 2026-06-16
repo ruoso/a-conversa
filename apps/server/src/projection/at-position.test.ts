@@ -4,7 +4,7 @@ import type { Event } from '@a-conversa/shared-types';
 
 import { projectAtPosition, ReplayPositionError } from './at-position.js';
 import { type Projection, projectFromLog } from './index.js';
-import { OutOfOrderEventError } from './replay.js';
+import { type BorrowedNode, OutOfOrderEventError, ReplayError } from './replay.js';
 
 const SESSION_ID = '11111111-1111-4111-8111-111111111111';
 const HOST_ID = '22222222-2222-4222-8222-222222222222';
@@ -188,5 +188,83 @@ describe('projectAtPosition', () => {
     ];
 
     expect(() => projectAtPosition(events, SESSION_ID, 3)).toThrow(OutOfOrderEventError);
+  });
+});
+
+// ---------------------------------------------------------------
+// Cross-session borrowed-node seeding at the citation position.
+// Refinement: xsession_inclusion_render_loader (acceptance criterion 4).
+// ---------------------------------------------------------------
+
+const DEBATER_B_ID = '55555555-5555-4555-8555-555555555555';
+
+// A destination log: a native node at seq 3, then a *borrowed* node
+// (NODE_ID_2, created in another session) cited at seq 4.
+function destinationLogWithBorrowedCitation(): Event[] {
+  return [
+    makeEvent(1, 'session-created', HOST_ID, T0, {
+      host_user_id: HOST_ID,
+      privacy: 'public',
+      solo: false,
+      topic: 'Destination',
+      created_at: T0,
+    }),
+    makeEvent(2, 'participant-joined', MODERATOR_ID, T1, {
+      user_id: MODERATOR_ID,
+      role: 'moderator',
+      screen_name: 'Mod',
+      joined_at: T1,
+    }),
+    makeEvent(3, 'node-created', DEBATER_A_ID, T2, {
+      node_id: NODE_ID_1,
+      wording: 'Native claim',
+      created_by: DEBATER_A_ID,
+      created_at: T2,
+    }),
+    makeEvent(4, 'entity-included', MODERATOR_ID, T3, {
+      entity_kind: 'node',
+      entity_id: NODE_ID_2,
+      included_by: MODERATOR_ID,
+      included_at: T3,
+    }),
+  ];
+}
+
+describe('projectAtPosition — borrowed-node seeding', () => {
+  const borrowed = new Map<string, BorrowedNode>([
+    [
+      NODE_ID_2,
+      { id: NODE_ID_2, wording: 'Borrowed claim', createdBy: DEBATER_B_ID, createdAt: T0 },
+    ],
+  ]);
+
+  it('does NOT seed the borrowed node before its citation position is reached', () => {
+    const projection = projectAtPosition(
+      destinationLogWithBorrowedCitation(),
+      SESSION_ID,
+      3,
+      borrowed,
+    );
+    expect(projection.lastAppliedSequence).toBe(3);
+    expect(projection.getNode(NODE_ID_1)?.wording).toBe('Native claim');
+    expect(projection.getNode(NODE_ID_2)).toBeUndefined();
+  });
+
+  it('seeds the borrowed node once its citation position is reached', () => {
+    const projection = projectAtPosition(
+      destinationLogWithBorrowedCitation(),
+      SESSION_ID,
+      4,
+      borrowed,
+    );
+    expect(projection.lastAppliedSequence).toBe(4);
+    expect(projection.getNode(NODE_ID_2)?.wording).toBe('Borrowed claim');
+    expect(projection.getNode(NODE_ID_2)?.createdBy).toBe(DEBATER_B_ID);
+  });
+
+  it('without a borrowed map, projecting through the citation throws ReplayError', () => {
+    expect(() => projectAtPosition(destinationLogWithBorrowedCitation(), SESSION_ID, 4)).toThrow(
+      ReplayError,
+    );
   });
 });

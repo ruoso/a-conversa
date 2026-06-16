@@ -24,10 +24,23 @@ import type { Event } from '@a-conversa/shared-types';
 
 import { applyEventIncremental } from './incremental.js';
 import { Projection } from './projection.js';
-import { projectFromLog } from './replay.js';
+import { projectFromLog, type BorrowedNode } from './replay.js';
 import type { ProjectionChange } from './types.js';
 
 export type EventLoader = (sessionId: string) => Promise<Event[]>;
+
+/**
+ * Resolver for cross-session borrowed nodes — the cache's seam onto
+ * `loadBorrowedNodes` (`../events/borrowed-nodes.ts`), injected here
+ * rather than imported so the cache class stays decoupled from `pg`
+ * (same rationale as `EventLoader`). When omitted, hydration projects
+ * without a borrowed map — preserving today's throw on a citing log; the
+ * production wiring supplies a pool-backed resolver so a citing session
+ * hydrates its cited node (Decision D4).
+ */
+export type BorrowedNodeLoader = (
+  events: readonly Event[],
+) => Promise<ReadonlyMap<string, BorrowedNode>>;
 
 interface CachedEntry {
   projection: Projection;
@@ -38,17 +51,20 @@ const DEFAULT_IDLE_TIMEOUT_MS = 5 * 60 * 1000;
 
 export interface ProjectionCacheOptions {
   loader: EventLoader;
+  borrowedLoader?: BorrowedNodeLoader;
   idleTimeoutMs?: number;
 }
 
 export class ProjectionCache {
   readonly #loader: EventLoader;
+  readonly #borrowedLoader: BorrowedNodeLoader | undefined;
   readonly #idleTimeoutMs: number;
   readonly #entries = new Map<string, CachedEntry>();
   readonly #inFlight = new Map<string, Promise<Projection>>();
 
   constructor(options: ProjectionCacheOptions) {
     this.#loader = options.loader;
+    this.#borrowedLoader = options.borrowedLoader;
     this.#idleTimeoutMs = options.idleTimeoutMs ?? DEFAULT_IDLE_TIMEOUT_MS;
   }
 
@@ -100,7 +116,10 @@ export class ProjectionCache {
 
     const promise = (async (): Promise<Projection> => {
       const events = await this.#loader(sessionId);
-      const projection = projectFromLog(events, sessionId);
+      // Resolve any cross-session borrowed nodes so hydrating a citing
+      // session seeds the cited node instead of throwing (Decision D4).
+      const borrowed = await this.#borrowedLoader?.(events);
+      const projection = projectFromLog(events, sessionId, borrowed);
       this.#entries.set(sessionId, {
         projection,
         lastAccessedAt: new Date(),

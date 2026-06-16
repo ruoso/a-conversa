@@ -75,6 +75,7 @@ import type { DbPool } from '../../db.js';
 import { ApiError } from '../../errors.js';
 import { Projection } from '../../projection/projection.js';
 import { projectFromLog } from '../../projection/replay.js';
+import { loadBorrowedNodes } from '../../events/borrowed-nodes.js';
 import type {
   AxiomMarkRecord,
   FacetState,
@@ -176,7 +177,10 @@ export function buildSnapshotHandler(
       [sessionId],
     );
     const events: Event[] = logRes.rows.map(rowToEvent);
-    const projection = projectFromLog(events, sessionId);
+    // Resolve any cross-session borrowed nodes so the snapshot of a
+    // citing session renders the cited node instead of throwing (D4).
+    const borrowed = await loadBorrowedNodes(opts.pool, events);
+    const projection = projectFromLog(events, sessionId, borrowed);
 
     // Serialize + respond. The wire payload's `projection` field is
     // a JSON-safe object built from the `Projection` class's public

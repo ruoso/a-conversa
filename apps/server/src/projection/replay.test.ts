@@ -22,7 +22,13 @@ import type { Event } from '@a-conversa/shared-types';
 import { findProposal } from '../methodology/primitives.js';
 import { deriveFacetStatus } from './facet-status.js';
 import { createEmptyProjection } from './projection.js';
-import { applyEvent, projectFromLog, ReplayError } from './replay.js';
+import {
+  applyEvent,
+  collectBorrowedNodeIds,
+  projectFromLog,
+  ReplayError,
+  type BorrowedNode,
+} from './replay.js';
 
 const SESSION_ID = '11111111-1111-4111-8111-111111111111';
 
@@ -632,6 +638,135 @@ describe('applyEvent — entity-included', () => {
         }),
       ),
     ).toThrow(ReplayError);
+  });
+});
+
+// ---------------------------------------------------------------
+// Cross-session borrowed-node rendering loader.
+// Refinement: xsession_inclusion_render_loader (acceptance criterion 4).
+// ---------------------------------------------------------------
+
+// A destination log that cites a node created in another session: it
+// carries an `entity-included(node)` event but no `node-created` for
+// that node — the borrowed case the loader resolves.
+function destinationLogCitingForeignNode(): Event[] {
+  return [
+    makeEvent(1, 'session-created', HOST_ID, T0, {
+      host_user_id: HOST_ID,
+      privacy: 'public',
+      solo: false,
+      topic: 'Destination',
+      created_at: T0,
+    }),
+    makeEvent(2, 'entity-included', MODERATOR_ID, T1, {
+      entity_kind: 'node',
+      entity_id: NODE_ID_1,
+      included_by: MODERATOR_ID,
+      included_at: T1,
+    }),
+  ];
+}
+
+const BORROWED_NODE_1: BorrowedNode = {
+  id: NODE_ID_1,
+  wording: 'A claim minted in the source session.',
+  createdBy: DEBATER_B_ID,
+  createdAt: T0,
+};
+
+describe('collectBorrowedNodeIds', () => {
+  it('a native-only log (node-created then entity-included) yields an empty set', () => {
+    const events: Event[] = [
+      makeEvent(1, 'node-created', DEBATER_A_ID, T0, {
+        node_id: NODE_ID_1,
+        wording: 'native',
+        created_by: DEBATER_A_ID,
+        created_at: T0,
+      }),
+      makeEvent(2, 'entity-included', MODERATOR_ID, T1, {
+        entity_kind: 'node',
+        entity_id: NODE_ID_1,
+        included_by: MODERATOR_ID,
+        included_at: T1,
+      }),
+    ];
+    expect(collectBorrowedNodeIds(events)).toEqual(new Set());
+  });
+
+  it('a borrowed-node log (entity-included with no in-log node-created) yields the borrowed id', () => {
+    expect(collectBorrowedNodeIds(destinationLogCitingForeignNode())).toEqual(new Set([NODE_ID_1]));
+  });
+
+  it('a mixed log yields only the borrowed id, not the native one', () => {
+    const events: Event[] = [
+      // Native: created then included in the same log.
+      makeEvent(1, 'node-created', DEBATER_A_ID, T0, {
+        node_id: NODE_ID_2,
+        wording: 'native',
+        created_by: DEBATER_A_ID,
+        created_at: T0,
+      }),
+      makeEvent(2, 'entity-included', MODERATOR_ID, T1, {
+        entity_kind: 'node',
+        entity_id: NODE_ID_2,
+        included_by: MODERATOR_ID,
+        included_at: T1,
+      }),
+      // Borrowed: included with no in-log node-created.
+      makeEvent(3, 'entity-included', MODERATOR_ID, T2, {
+        entity_kind: 'node',
+        entity_id: NODE_ID_1,
+        included_by: MODERATOR_ID,
+        included_at: T2,
+      }),
+    ];
+    expect(collectBorrowedNodeIds(events)).toEqual(new Set([NODE_ID_1]));
+  });
+});
+
+describe('projectFromLog — borrowed-node seeding', () => {
+  it('with a borrowed map, a destination log citing a foreign node projects without throwing and renders the cited node', () => {
+    const borrowed = new Map<string, BorrowedNode>([[NODE_ID_1, BORROWED_NODE_1]]);
+    const projection = projectFromLog(destinationLogCitingForeignNode(), SESSION_ID, borrowed);
+    const node = projection.getNode(NODE_ID_1);
+    expect(node).toBeDefined();
+    expect(node?.wording).toBe(BORROWED_NODE_1.wording);
+    expect(node?.createdBy).toBe(BORROWED_NODE_1.createdBy);
+    // The seed touched no sequence numbers — the cursor stays truthful.
+    expect(projection.lastAppliedSequence).toBe(2);
+  });
+
+  it('an empty/omitted borrowed map reproduces the existing ReplayError on a citing log', () => {
+    expect(() => projectFromLog(destinationLogCitingForeignNode(), SESSION_ID)).toThrow(
+      ReplayError,
+    );
+    expect(() => projectFromLog(destinationLogCitingForeignNode(), SESSION_ID, new Map())).toThrow(
+      ReplayError,
+    );
+  });
+
+  it('leaves a native node untouched even when an (irrelevant) borrowed map is supplied', () => {
+    const events: Event[] = [
+      makeEvent(1, 'node-created', DEBATER_A_ID, T0, {
+        node_id: NODE_ID_1,
+        wording: 'native wording',
+        created_by: DEBATER_A_ID,
+        created_at: T0,
+      }),
+      makeEvent(2, 'entity-included', MODERATOR_ID, T1, {
+        entity_kind: 'node',
+        entity_id: NODE_ID_1,
+        included_by: MODERATOR_ID,
+        included_at: T1,
+      }),
+    ];
+    // The borrowed map would seed a *different* wording — but the node
+    // is native (created in-log), so the seed must not fire.
+    const borrowed = new Map<string, BorrowedNode>([
+      [NODE_ID_1, { ...BORROWED_NODE_1, wording: 'WRONG' }],
+    ]);
+    const projection = projectFromLog(events, SESSION_ID, borrowed);
+    expect(projection.getNode(NODE_ID_1)?.wording).toBe('native wording');
   });
 });
 
