@@ -1808,6 +1808,22 @@ function GraphCanvasPaneInner(props: GraphCanvasPaneProps): ReactElement {
         // read a single card with wording detail.
         minZoom={MIN_ZOOM}
         maxZoom={MAX_ZOOM}
+        // Accessibility (axe `nested-interactive`). ReactFlow stamps
+        // `role="button"` + `tabindex="0"` on every node wrapper when
+        // `nodesFocusable` is on (its default). Our `<StatementNode>`
+        // cards carry their OWN interactive content — affordance buttons
+        // (commit / classification / substance) and a `tabIndex={0}` card
+        // surface (the hover-popover focus seam, `mod_hover_details`). A
+        // focusable widget-role wrapper containing those focusable
+        // descendants is a nested-interactive WCAG 4.1.2 violation, one
+        // per rendered node. Disabling the wrapper's focusability removes
+        // the redundant `role="button"` — the card's own `tabIndex={0}`
+        // keeps every node keyboard-reachable, and the inner native
+        // `<button>`s keep their keyboard semantics. No code depends on
+        // ReactFlow's built-in node arrow-key navigation. Edges are left
+        // untouched (their label is portaled out of the edge group via
+        // `EdgeLabelRenderer`, so they carry no nested-interactive risk).
+        nodesFocusable={false}
       >
         <Background />
       </ReactFlow>

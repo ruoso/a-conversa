@@ -86,3 +86,17 @@ When the human resolves an item, delete its block (git history preserves it).
 - **Question**: should the audience and replay surfaces of a *shared* solo session carry a visible "solo" label so a viewer understands it was one-person worldview mapping rather than a two-sided debate? Without a label the replay looks like a normally structured session with only one participant, which may confuse viewers or misrepresent the format.
 - **Why parked**: product/design judgment call — there is no current requirement, the `/m` console treatment is the only surface `sp_mod_solo_ui` owns, and `docs/solo-prep.md:149-151` explicitly scopes this out. It is a human decision whether and how to distinguish a solo replay from a one-participant-dropped live debate.
 - **Suggested resolution**: after the first solo prep session is used in practice, decide whether audience/replay confusion is a real problem. If yes, evaluate adding a `SoloBadge` or similar label to the audience header and replay timeline surfaces, registered as a task under `solo_prep` gated on M13.
+
+### 2026-06-15 — Post-creation privacy toggle in the moderator UI
+
+- **Source**: closer for `solo_prep.sp_e2e` (refinement Decision D2).
+- **Question**: the moderator console has no UI affordance for flipping a session's privacy after creation — `InviteParticipants.tsx` renders it as a display-only span. The `PATCH /api/sessions/:id/privacy` endpoint is shipped and the sp_e2e cite flow drives it directly. Should a privacy toggle be added to the moderator console?
+- **Why parked**: general moderator-UI gap, not a solo-prep-specific behavior. sp_e2e's Decision D2 explicitly calls it out and defers it to the parking lot — "creating solo-prep WBS leaves for them would mis-scope the milestone." No current requirement asks for the UI control.
+- **Suggested resolution**: if operators need post-creation privacy control in the UI, register a `moderator_ui.mod_privacy_toggle` task (a toggle or button on the session settings/invite surface that calls `PATCH /api/sessions/:id/privacy`) wired to an appropriate milestone (M13 or later).
+
+### 2026-06-15 — Citation UI in the moderator console
+
+- **Source**: closer for `solo_prep.sp_e2e` (refinement Decision D2).
+- **Question**: the moderator console has no UI affordance for citing a node from another public session — the sp_e2e cite step drives `POST /api/sessions/:id/include` directly. Should a citation UI be added?
+- **Why parked**: general moderator-UI gap, not a solo-prep-specific behavior. sp_e2e's Decision D2 defers it here — "a post-creation privacy toggle and a citation UI … are surfaced for the parking lot in the return summary." No current requirement asks for the UI flow.
+- **Suggested resolution**: if operators need an in-console citation flow, design and register a `moderator_ui.mod_cite_node` task after clarifying the UX (search-by-session, drag-from-gallery, etc.) and wire it to an appropriate milestone.

@@ -97,6 +97,7 @@ import type { Event, WsEnvelope } from '@a-conversa/shared-types';
 import type { DbPool } from '../../db.js';
 import { ApiError, rejectedToApiError } from '../../errors.js';
 import { appendSessionEvent } from '../../events/append.js';
+import { materializeEntityRow } from '../../events/materialize.js';
 import { validateEvent } from '../../events/validate.js';
 import { validateAction } from '../../methodology/engine.js';
 import type { ProposeAction } from '../../methodology/types.js';
@@ -316,6 +317,13 @@ export function buildProposeHandler(
       for (const emitted of result.events) {
         validateEvent(emitted);
         appendedEvents.push(await appendSessionEvent(client, emitted));
+        // Materialize the relational index rows (`nodes` / `session_nodes`)
+        // the cross-session reference machinery reads — see
+        // `materializeEntityRow`. Runs inside this transaction, after the
+        // event row, so a natively-created node becomes citable. The engine
+        // emits `node-created` before its paired `entity-included`, so the
+        // parent `nodes` row exists before the `session_nodes` insert.
+        await materializeEntityRow(client, emitted);
       }
 
       return eventId;

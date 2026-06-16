@@ -377,6 +377,33 @@ export default defineConfig({
       },
       metadata: { locale },
     })),
+    // Solo-prep capstone flow e2e (solo_prep.sp_e2e, refinement
+    // `tasks/refinements/solo_prep/sp_e2e.md`). The terminal leaf of the
+    // solo-prep group: one coherent journey on the operate console proving a
+    // solo session creates-via-toggle, builds/classifies/decomposes a graph
+    // through REAL `propose` round-trips, auto-commits with no second
+    // participant (ADR 0049 vacuous party-of-one agreement), offers the lone
+    // operator the axiom-mark self-target, and exposes no promotion-to-live
+    // path — with a WCAG-AA axe scan over the committed console (ADR 0040).
+    // Three per-locale projects so the localized operate surface + axe gate
+    // run in en-US / pt-BR / es-419 (ADR 0024); the make-public + cite +
+    // start-fresh assertions are API-driven (Decision D2/D3) and run once,
+    // gated on the en-US project inside the spec. Same auth + locale-cookie
+    // posture as the sibling lifecycle projects: each loads alice's bootstrap
+    // jar via `setup-auth` and the spec overrides the `aconversa_locale`
+    // cookie to the project's locale in a `beforeEach`.
+    ...SUPPORTED_LOCALES.map((locale) => ({
+      name: `chromium-solo-prep-${locale}`,
+      testMatch: /solo-prep-flow\.spec\.ts$/,
+      dependencies: ['setup-auth'],
+      use: {
+        ...devices['Desktop Chrome'],
+        locale,
+        ignoreHTTPSErrors: true,
+        storageState: AUTH_STORAGE_STATE_PATH,
+      },
+      metadata: { locale },
+    })),
     // Restart-session lifecycle action e2e
     // (session_lifecycle.sl_mod_lifecycle_actions.sl_mod_restart_action,
     // refinement `tasks/refinements/session_lifecycle/sl_mod_restart_action.md`).

@@ -78,6 +78,7 @@ task solo_prep "Solo Prep" {
   task sp_e2e "Playwright e2e: solo prep flow" {
     effort 1.5d
     allocate team
+    complete 100
     depends !sp_mod_solo_ui, !sp_discovery_badge
     note "Against the compose stack: create a solo session via the toggle, build/classify/decompose a graph and mark an axiom with everything committing without a second participant; make the session public and cite a node into a new session; confirm there is no promotion-to-live path. Per-locale projects + axe per the established e2e conventions."
   }

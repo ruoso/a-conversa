@@ -231,6 +231,18 @@ task backend "Backend" {
       depends !reference_permission_check
       note "Refinement: tasks/refinements/backend/entity_inclusion_endpoint.md"
     }
+    task xsession_inclusion_render_loader "Cross-session cited-node rendering loader for the destination operate console" {
+      effort 1d
+      allocate team
+      depends !entity_inclusion_endpoint
+      note "Source-of-debt: solo_prep.sp_e2e (this commit). The destination-side projection handler in apps/server/src/projection/replay.ts:358-399 (handleEntityIncluded) has no loader that synthesizes a borrowed node-created event ahead of the entity-included event, so projectFromLog throws when the destination log contains a cross-session inclusion. The cite step in sp_e2e pinned coverage at the event-log seam (GET /events) per Decision D2 — canvas rendering of the cited node is unverified. Blocked until this loader is wired. Distinct from xsession_native_edge_annotation_materialization (source-side join tables)."
+    }
+    task xsession_native_edge_annotation_materialization "Materialize session_edges/session_annotations for natively-created edges and annotations" {
+      effort 1d
+      allocate team
+      depends !entity_inclusion_endpoint
+      note "Source-of-debt: solo_prep.sp_e2e (this commit) via apps/server/src/events/materialize.ts. The node materialization seam (nodes + session_nodes on propose) was wired by sp_e2e; edge/annotation materialization (session_edges/session_annotations and their parent tables) was intentionally left as a follow-up — nothing reads those join tables for natively-created entities today, and writing session_edges before its parent edges row would FK-violate. When edge/annotation cross-session citation is needed, apply the same ON CONFLICT DO NOTHING FK-ordered pattern to edges and annotations in materializeEntityRow."
+    }
   }
 
   task websocket_protocol "WebSocket protocol" {
