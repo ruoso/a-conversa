@@ -35,7 +35,7 @@
     "@a-conversa/i18n-catalogs": "workspace:*",
     "@a-conversa/shared-types": "workspace:^",
     "@a-conversa/shell": "workspace:*",
-    "vite": "8.0.13"
+    "vite": "8.0.16"
   },
   "dependencies": {
     "cytoscape-node-html-label": "1.2.2"
