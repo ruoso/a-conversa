@@ -476,6 +476,9 @@
         "bothReady": {
           "banner": "¡Ambos debatientes se han unido! Listo para comenzar."
         },
+        "solo": {
+          "banner": "Preparación en solitario — no hay a quién esperar. Entra cuando quieras."
+        },
         "disabledTooltip": {
           "awaiting-A": "Esperando a Debatiente A",
           "awaiting-B": "Esperando a Debatiente B",
@@ -483,6 +486,7 @@
         },
         "enterHint": {
           "ready": "Haz clic para entrar a la sesión.",
+          "solo": "Estás en solitario — entra para empezar a mapear tu lado.",
           "awaiting-A": "Esperando a que Debatiente A se una antes de poder entrar.",
           "awaiting-B": "Esperando a que Debatiente B se una antes de poder entrar.",
           "awaiting-both": "Esperando a que ambos debatientes se unan antes de poder entrar."

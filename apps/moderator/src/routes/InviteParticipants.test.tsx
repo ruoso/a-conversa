@@ -831,6 +831,102 @@ describe('InviteParticipants route — enter-session button', () => {
   });
 });
 
+// Solo sessions (ADR 0049) have no debater seat. The entry gate must
+// open immediately — a host who created a solo session would otherwise
+// be stranded forever on "Waiting for both debaters to join". The
+// debater invite slots are suppressed and a solo banner replaces the
+// both-ready banner.
+describe('InviteParticipants route — solo session (ADR 0049)', () => {
+  function okSoloSessionResponse(): Response {
+    return new Response(
+      JSON.stringify({
+        id: SESSION_ID,
+        hostUserId: HOST_USER_ID,
+        privacy: 'private',
+        solo: true,
+        topic: 'My case for a four-day week',
+        createdAt: '2026-05-16T00:00:00.000Z',
+        endedAt: null,
+      }),
+      { status: 200, headers: { 'content-type': 'application/json' } },
+    );
+  }
+
+  beforeEach(() => {
+    global.fetch = stubSessionFetch(okSoloSessionResponse);
+  });
+
+  it('opens the enter gate immediately with no debaters present', async () => {
+    renderRoute();
+    await waitFor(() => {
+      const button = screen.getByTestId<HTMLButtonElement>('invite-enter-session');
+      expect(button.disabled).toBe(false);
+    });
+    // No disabled tooltip on an open gate.
+    expect(
+      screen.getByTestId<HTMLButtonElement>('invite-enter-session').getAttribute('title'),
+    ).toBeNull();
+  });
+
+  it('renders the solo banner and hint instead of the debater-waiting copy', async () => {
+    renderRoute();
+    await waitFor(() => {
+      expect(screen.getByTestId('invite-solo-banner')).toBeTruthy();
+    });
+    expect(screen.queryByTestId('invite-both-ready-banner')).toBeNull();
+    expect(screen.getByTestId('invite-enter-session-hint').textContent).toBe(
+      "You're flying solo — enter to start mapping your side.",
+    );
+  });
+
+  it('suppresses the debater invite slots — only the moderator slot renders', async () => {
+    renderRoute();
+    await waitFor(() => {
+      expect(screen.getByTestId('invite-session-topic')).toBeTruthy();
+    });
+    const slots = screen.getAllByTestId('invite-slot');
+    expect(slots.length).toBe(1);
+    expect(slots[0]?.getAttribute('data-role')).toBe('moderator');
+    // No debater invite links and no ready badges in solo.
+    expect(screen.queryByTestId('invite-link-input')).toBeNull();
+    expect(screen.queryByTestId('invite-slot-ready')).toBeNull();
+  });
+
+  it('navigates to /operate on click and POSTs /start', async () => {
+    const calls: string[] = [];
+    global.fetch = vi.fn((input: URL | RequestInfo) => {
+      const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+      calls.push(url);
+      if (url === '/api/auth/me') {
+        return Promise.resolve(
+          new Response(JSON.stringify({ userId: HOST_USER_ID, screenName: 'alice' }), {
+            status: 200,
+            headers: { 'content-type': 'application/json' },
+          }),
+        );
+      }
+      if (url === `/api/sessions/${SESSION_ID}/participants`) {
+        return Promise.resolve(okParticipantsResponse([]));
+      }
+      if (url === `/api/sessions/${SESSION_ID}/start`) {
+        return Promise.resolve(new Response('', { status: 200 }));
+      }
+      return Promise.resolve(okSoloSessionResponse());
+    });
+    renderRoute();
+    await waitFor(() => {
+      expect(screen.getByTestId<HTMLButtonElement>('invite-enter-session').disabled).toBe(false);
+    });
+    fireEvent.click(screen.getByTestId('invite-enter-session'));
+    await waitFor(() => {
+      expect(navigateSpy).toHaveBeenCalledWith(`/sessions/${SESSION_ID}/operate`, {
+        replace: false,
+      });
+    });
+    expect(calls.find((u) => u === `/api/sessions/${SESSION_ID}/start`)).toBeDefined();
+  });
+});
+
 describe('InviteParticipants route — per-slot ready badge (mod_session_lobby)', () => {
   beforeEach(() => {
     global.fetch = stubSessionFetch(okSessionResponse);

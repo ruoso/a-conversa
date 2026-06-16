@@ -76,6 +76,11 @@ interface SessionResponse {
   readonly id: string;
   readonly hostUserId: string;
   readonly privacy: 'public' | 'private';
+  // Solo-mode flag (ADR 0049). When `true` the session has no debater
+  // seat — the lone host/moderator is the sole participant — so the
+  // entry gate below opens immediately instead of waiting on debaters
+  // who will never join.
+  readonly solo: boolean;
   readonly topic: string;
   readonly createdAt: string;
   readonly endedAt: string | null;
@@ -312,15 +317,29 @@ function InviteParticipantsRouteInner(props: InviteParticipantsRouteInnerProps):
     () => occupants['debater-A'] !== undefined && occupants['debater-B'] !== undefined,
     [occupants],
   );
+  // Solo sessions (ADR 0049) have no debater seat to wait on — the lone
+  // host/moderator is the sole participant — so entry is unconditionally
+  // permitted. Every other gate derivation keys off `isSolo` to suppress
+  // the debater-centric waiting copy. The live-debate path is unchanged
+  // when `solo` is false / absent.
+  const isSolo = session?.solo === true;
+  const canEnter = isSolo || bothDebatersPresent;
+  // In solo there is no one to invite — render only the moderator slot
+  // (no debater invite links, no per-slot ready badges).
+  const visibleRoles = useMemo<readonly SlotRole[]>(
+    () => (isSolo ? SLOT_ROLES.filter((role) => role === 'moderator') : SLOT_ROLES),
+    [isSolo],
+  );
   type GateReason = 'ready' | 'awaiting-A' | 'awaiting-B' | 'awaiting-both';
   const gateReason = useMemo<GateReason>(() => {
+    if (isSolo) return 'ready';
     const aPresent = occupants['debater-A'] !== undefined;
     const bPresent = occupants['debater-B'] !== undefined;
     if (aPresent && bPresent) return 'ready';
     if (!aPresent && !bPresent) return 'awaiting-both';
     if (!aPresent) return 'awaiting-A';
     return 'awaiting-B';
-  }, [occupants]);
+  }, [occupants, isSolo]);
 
   // ── Copy-to-clipboard per-slot transient state ────────────────────
   // Map role -> "Copied!" confirmation visibility. The auto-clear
@@ -384,12 +403,13 @@ function InviteParticipantsRouteInner(props: InviteParticipantsRouteInnerProps):
 
   const handleEnterSession = useCallback(async (): Promise<void> => {
     if (sessionId === '') return;
-    // Defense-in-depth: the button carries `disabled={!bothDebatersPresent}`
-    // so the native attribute already blocks click events when the
-    // gate is closed; this guard keeps the handler honest in case a
-    // future refactor swaps the native disabled attribute for
-    // `aria-disabled` (which doesn't block clicks).
-    if (!bothDebatersPresent) return;
+    // Defense-in-depth: the button carries `disabled={!canEnter}` so the
+    // native attribute already blocks click events when the gate is
+    // closed; this guard keeps the handler honest in case a future
+    // refactor swaps the native disabled attribute for `aria-disabled`
+    // (which doesn't block clicks). `canEnter` is true in solo (no
+    // debaters to wait on) or once both debaters have joined.
+    if (!canEnter) return;
     // Per ADR 0028 / `part_session_start_handoff_dedicated_event`
     // Decision §3: POST to `/api/sessions/${sessionId}/start` BEFORE
     // navigating locally so the `session-mode-changed` event has been
@@ -412,7 +432,7 @@ function InviteParticipantsRouteInner(props: InviteParticipantsRouteInnerProps):
       // heuristic is the safety net (see comment above).
     }
     void navigate(`/sessions/${sessionId}/operate`, { replace: false });
-  }, [bothDebatersPresent, navigate, sessionId]);
+  }, [canEnter, navigate, sessionId]);
 
   const handleRetry = useCallback((): void => {
     // Bump BOTH retry nonces so a single retry click recovers from
@@ -474,7 +494,7 @@ function InviteParticipantsRouteInner(props: InviteParticipantsRouteInnerProps):
           </section>
 
           <div className="flex flex-col gap-3">
-            {SLOT_ROLES.map((role) => {
+            {visibleRoles.map((role) => {
               const occupant = occupants[role];
               const isFilled = occupant !== undefined;
               const showCopyAffordance = role !== 'moderator';
@@ -613,7 +633,16 @@ function InviteParticipantsRouteInner(props: InviteParticipantsRouteInnerProps):
             (a debater leaves, or the moderator clicks Enter and
             navigates away).
           */}
-          {gateReason === 'ready' && (
+          {isSolo ? (
+            <p
+              data-testid="invite-solo-banner"
+              role="status"
+              aria-live="polite"
+              className="mt-2 rounded bg-green-50 border border-green-200 px-3 py-1 text-green-800"
+            >
+              {t('moderator.invite.lobby.solo.banner')}
+            </p>
+          ) : gateReason === 'ready' ? (
             <p
               data-testid="invite-both-ready-banner"
               role="status"
@@ -622,7 +651,7 @@ function InviteParticipantsRouteInner(props: InviteParticipantsRouteInnerProps):
             >
               {t('moderator.invite.lobby.bothReady.banner')}
             </p>
-          )}
+          ) : null}
 
           <div className="mt-4 flex flex-col gap-2">
             {/*
@@ -647,15 +676,13 @@ function InviteParticipantsRouteInner(props: InviteParticipantsRouteInnerProps):
                 // POST outcome (silent fallback per Decision §3).
                 void handleEnterSession();
               }}
-              disabled={!bothDebatersPresent}
+              disabled={!canEnter}
               aria-describedby="invite-enter-session-hint"
               title={
-                bothDebatersPresent
-                  ? undefined
-                  : t(`moderator.invite.lobby.disabledTooltip.${gateReason}`)
+                canEnter ? undefined : t(`moderator.invite.lobby.disabledTooltip.${gateReason}`)
               }
               className={
-                bothDebatersPresent
+                canEnter
                   ? 'rounded bg-blue-600 px-4 py-2 text-white'
                   : 'rounded bg-gray-300 px-4 py-2 text-gray-600 cursor-not-allowed'
               }
@@ -667,7 +694,11 @@ function InviteParticipantsRouteInner(props: InviteParticipantsRouteInnerProps):
               data-testid="invite-enter-session-hint"
               className="text-sm text-gray-600"
             >
-              {t(`moderator.invite.lobby.enterHint.${gateReason}`)}
+              {t(
+                isSolo
+                  ? 'moderator.invite.lobby.enterHint.solo'
+                  : `moderator.invite.lobby.enterHint.${gateReason}`,
+              )}
             </p>
           </div>
         </>

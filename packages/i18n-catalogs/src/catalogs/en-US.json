@@ -476,6 +476,9 @@
         "bothReady": {
           "banner": "Both debaters joined! Ready to start."
         },
+        "solo": {
+          "banner": "Solo prep — no one to wait for. Enter when you're ready."
+        },
         "disabledTooltip": {
           "awaiting-A": "Awaiting Debater A",
           "awaiting-B": "Awaiting Debater B",
@@ -483,6 +486,7 @@
         },
         "enterHint": {
           "ready": "Click to enter the session.",
+          "solo": "You're flying solo — enter to start mapping your side.",
           "awaiting-A": "Waiting for Debater A to join before you can enter.",
           "awaiting-B": "Waiting for Debater B to join before you can enter.",
           "awaiting-both": "Waiting for both debaters to join before you can enter."
