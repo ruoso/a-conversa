@@ -25,6 +25,40 @@ lives in the git log and the project WBS (`tasks/`).
 
 ## Unreleased
 
+## 2026.06.16
+
+Solo prep mode (milestone M13) — map one side of a topic on your own —
+and cross-session citation rendering on the moderator canvas.
+
+- **Solo prep sessions**: a "Just me — solo prep" checkbox on the New
+  Session form creates a single-participant session where you build,
+  classify, and stress-test your own argument graph as preparation for
+  a live debate (76948085). The `solo` flag is threaded through session
+  creation (d50634bb) and the bends it introduces are recorded in ADR
+  0049 (2a1e7e31).
+- **Agreement satisfied-by-construction**: with a party of one the
+  commit gate treats the empty debater set as already-agreed, so
+  changes auto-commit while the per-facet vote and commit affordances
+  still render as trivially-satisfied (fc889531). The lone
+  host/moderator may now axiom-mark and take substance stances on their
+  own content — acts normally reserved to debaters (488052a5) — surfaced
+  in the solo console (104f548a).
+- **Solo lobby entry**: the moderator's invite/lobby no longer waits for
+  debaters who will never join. A solo session opens the "Enter session"
+  gate immediately, hides the debater invite slots, and shows a solo
+  banner in place of the debater-waiting copy (65e10609).
+- **Solo prep badge**: My Sessions rows now tag solo sessions so they're
+  distinguishable at a glance (15d57bcc).
+- **Cross-session citation rendering**: nodes, edges, and annotations
+  cited from another session now render on the destination moderator
+  canvas, backed by server-side borrowed-entity loaders that synthesize
+  the borrowed entity ahead of the inclusion event (60374b92, ebc505fc,
+  56dca362, 6e3682ad), with native edges/annotations materialized so
+  they are citable (b2a5fc67).
+- Capstone Playwright end-to-end coverage for the solo prep flow
+  (76d8167a) and a documentation pass reconciling the design docs with
+  solo-prep reality (31d64c6e).
+
 ## 2026.06.14
 
 Session lifecycle — moderators can end and reopen a session, and every
