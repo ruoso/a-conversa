@@ -4,10 +4,11 @@
 // ADR:        docs/adr/0024-frontend-i18n-react-i18next-with-icu.md
 // TaskJuggler: frontend_i18n.i18n_catalog_workflow
 //
-// Walks `en-US.json` and verifies every leaf key exists in `pt-BR.json`
-// and `es-419.json`. Used as a CI gate so a contributor cannot land an
-// English string without its Portuguese and Spanish counterparts — the
-// catalog-drift detection ADR 0024 names. Run via:
+// Walks `en-US.json` and verifies every leaf key exists in `pt-BR.json`,
+// `es-419.json`, and `it-IT.json`. Used as a CI gate so a contributor
+// cannot land an English string without its Portuguese, Spanish, and
+// Italian counterparts — the catalog-drift detection ADR 0024 names.
+// Run via:
 //
 //   pnpm --filter @a-conversa/i18n-catalogs run check
 //
@@ -23,7 +24,7 @@ import { dirname, resolve } from 'node:path';
 const here = dirname(fileURLToPath(import.meta.url));
 const catalogsDir = resolve(here, '..', 'src', 'catalogs');
 
-const LOCALES = ['en-US', 'pt-BR', 'es-419'] as const;
+const LOCALES = ['en-US', 'pt-BR', 'es-419', 'it-IT'] as const;
 type Locale = (typeof LOCALES)[number];
 
 type LeafValue = string;
@@ -58,12 +59,14 @@ function main(): void {
     'en-US': loadCatalog('en-US'),
     'pt-BR': loadCatalog('pt-BR'),
     'es-419': loadCatalog('es-419'),
+    'it-IT': loadCatalog('it-IT'),
   };
 
   const keys: Record<Locale, Set<string>> = {
     'en-US': new Set(collectKeys(catalogs['en-US'])),
     'pt-BR': new Set(collectKeys(catalogs['pt-BR'])),
     'es-419': new Set(collectKeys(catalogs['es-419'])),
+    'it-IT': new Set(collectKeys(catalogs['it-IT'])),
   };
 
   const errors: string[] = [];

@@ -33,6 +33,7 @@ import type { Resource, ResourceLanguage } from 'i18next';
 import enUS from './catalogs/en-US.json' with { type: 'json' };
 import ptBR from './catalogs/pt-BR.json' with { type: 'json' };
 import es419 from './catalogs/es-419.json' with { type: 'json' };
+import itIT from './catalogs/it-IT.json' with { type: 'json' };
 
 /**
  * The shape every per-locale JSON file conforms to. Nested objects are
@@ -52,7 +53,7 @@ type LocaleCatalog = {
  * locale-picker UI; `en-US` is first because it is the development
  * baseline and the fallback target.
  */
-export const SUPPORTED_LOCALES = ['en-US', 'pt-BR', 'es-419'] as const;
+export const SUPPORTED_LOCALES = ['en-US', 'pt-BR', 'es-419', 'it-IT'] as const;
 
 export type SupportedLocale = (typeof SUPPORTED_LOCALES)[number];
 
@@ -61,19 +62,23 @@ export type SupportedLocale = (typeof SUPPORTED_LOCALES)[number];
  *
  *   - `pt-BR` -> `pt` -> `en-US`
  *   - `es-419` -> `es` -> `en-US`
+ *   - `it-IT` -> `it` -> `en-US`
  *   - `en-US` -> `en` -> (no further fallback)
  *
  * `i18next` reads this as the `fallbackLng` map. The intermediate
- * language-only tags (`pt`, `es`, `en`) are present so a future
- * generic-Portuguese or generic-Spanish catalog can be added without
- * editing every consumer. Today those tags resolve through to `en-US`
- * because no `pt.json` / `es.json` / `en.json` exists.
+ * language-only tags (`pt`, `es`, `it`, `en`) are present so a future
+ * generic-Portuguese / generic-Spanish / generic-Italian catalog can be
+ * added without editing every consumer. Today those tags resolve through
+ * to `en-US` because no `pt.json` / `es.json` / `it.json` / `en.json`
+ * exists.
  */
 export const FALLBACK_LNG: Record<string, readonly string[]> = {
   'pt-BR': ['pt', 'en-US'],
   pt: ['en-US'],
   'es-419': ['es', 'en-US'],
   es: ['en-US'],
+  'it-IT': ['it', 'en-US'],
+  it: ['en-US'],
   'en-US': ['en'],
   default: ['en-US'],
 };
@@ -89,7 +94,7 @@ export const NAMESPACES = ['chrome', 'methodology', 'diagnostics', 'errors'] as 
 export type Namespace = (typeof NAMESPACES)[number];
 
 /**
- * The three catalog JSONs, keyed by locale. Each is the full nested
+ * The catalog JSONs, keyed by locale. Each is the full nested
  * object (`{ chrome: {...}, methodology: {...}, ... }`). `i18next`
  * accepts this shape via `resources[locale].translation = catalog` or
  * via `resources[locale][namespace] = subtree`; we ship as `translation`
@@ -100,6 +105,7 @@ export const CATALOGS: Record<SupportedLocale, LocaleCatalog> = {
   'en-US': enUS,
   'pt-BR': ptBR,
   'es-419': es419,
+  'it-IT': itIT,
 };
 
 /**

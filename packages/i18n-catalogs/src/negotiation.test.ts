@@ -43,6 +43,7 @@ describe('canonicalizeLocale', () => {
     expect(canonicalizeLocale('en-US')).toBe('en-US');
     expect(canonicalizeLocale('pt-BR')).toBe('pt-BR');
     expect(canonicalizeLocale('es-419')).toBe('es-419');
+    expect(canonicalizeLocale('it-IT')).toBe('it-IT');
   });
 
   it('is case-insensitive on the exact match', () => {
@@ -55,6 +56,7 @@ describe('canonicalizeLocale', () => {
     expect(canonicalizeLocale('en')).toBe('en-US');
     expect(canonicalizeLocale('pt')).toBe('pt-BR');
     expect(canonicalizeLocale('es')).toBe('es-419');
+    expect(canonicalizeLocale('it')).toBe('it-IT');
   });
 
   it('maps a non-shipped region of a supported language to the shipped region', () => {
@@ -191,6 +193,10 @@ describe('negotiateUrlLocale', () => {
     expect(negotiateUrlLocale('/es-419/replay/xyz')).toEqual({
       locale: 'es-419',
       residualPath: '/replay/xyz',
+    });
+    expect(negotiateUrlLocale('/it-IT/sessions/abc123')).toEqual({
+      locale: 'it-IT',
+      residualPath: '/sessions/abc123',
     });
     expect(negotiateUrlLocale('/en-US/')).toEqual({
       locale: 'en-US',

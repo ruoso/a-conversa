@@ -44,7 +44,7 @@ const catalogsDir = resolve(pkgRoot, 'src', 'catalogs');
 const reviewDir = resolve(pkgRoot, 'review');
 const walkthroughDir = resolve(pkgRoot, '..', '..', 'apps', 'root', 'src', 'walkthrough');
 
-const LOCALES = ['pt-BR', 'es-419'] as const;
+const LOCALES = ['pt-BR', 'es-419', 'it-IT'] as const;
 type Locale = (typeof LOCALES)[number];
 
 function readJson<T>(path: string): T {

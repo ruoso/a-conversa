@@ -24,6 +24,7 @@ import { buildInitOptions, SUPPORTED_LOCALES, type SupportedLocale } from './con
 import enUS from './catalogs/en-US.json' with { type: 'json' };
 import ptBR from './catalogs/pt-BR.json' with { type: 'json' };
 import es419 from './catalogs/es-419.json' with { type: 'json' };
+import itIT from './catalogs/it-IT.json' with { type: 'json' };
 
 /** The leaf-string keys (relative to `participant.diagnostics`). */
 const PLAIN_KEYS = [
@@ -42,6 +43,7 @@ const CATALOG_DATA: Record<SupportedLocale, CatalogNode> = {
   'en-US': enUS,
   'pt-BR': ptBR,
   'es-419': es419,
+  'it-IT': itIT,
 };
 
 function lookup(node: CatalogNode, dotted: string): string {

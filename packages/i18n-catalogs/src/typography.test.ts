@@ -280,6 +280,20 @@ describe('REQUIRED_DIACRITICS sanity', () => {
       expect(present, `es-419 diacritic ${ch} should appear in the es-419 catalog`).toBe(true);
     }
   });
+
+  it('every it-IT-required diacritic appears in at least one it-IT catalog string', () => {
+    // Property (b) for Italian: each grave/acute accented vowel the
+    // locale relies on is exercised verbatim by the shipped catalog —
+    // à (caratteri), è (the copula), é (perché), ì (così), ò (però),
+    // ù (più). Unlike pt-BR / es-419 there is no tolerated-absent set:
+    // all six appear in the current corpus.
+    const corpus = collectCatalogStrings('it-IT').join('\n');
+    for (const ch of REQUIRED_DIACRITICS['it-IT']) {
+      expect(corpus.includes(ch), `it-IT diacritic ${ch} should appear in the it-IT catalog`).toBe(
+        true,
+      );
+    }
+  });
 });
 
 describe('catalog corpus stays inside the v1-locale codepoint range', () => {

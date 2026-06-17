@@ -51,8 +51,8 @@ async function makeT(locale: SupportedLocale): Promise<(key: string) => string> 
 
 describe('@a-conversa/i18n-catalogs config', () => {
   describe('SUPPORTED_LOCALES', () => {
-    it('lists the three v1 locales in display order', () => {
-      expect([...SUPPORTED_LOCALES]).toEqual(['en-US', 'pt-BR', 'es-419']);
+    it('lists the supported locales in display order', () => {
+      expect([...SUPPORTED_LOCALES]).toEqual(['en-US', 'pt-BR', 'es-419', 'it-IT']);
     });
   });
 
@@ -69,6 +69,10 @@ describe('@a-conversa/i18n-catalogs config', () => {
 
     it('routes es-419 through es → en-US', () => {
       expect(FALLBACK_LNG['es-419']).toEqual(['es', 'en-US']);
+    });
+
+    it('routes it-IT through it → en-US', () => {
+      expect(FALLBACK_LNG['it-IT']).toEqual(['it', 'en-US']);
     });
 
     it('terminates en-US at en (no further fallback)', () => {
@@ -103,7 +107,7 @@ describe('@a-conversa/i18n-catalogs config', () => {
 
     it('declares the supportedLngs union', () => {
       const opts = buildInitOptions('en-US');
-      expect([...opts.supportedLngs]).toEqual(['en-US', 'pt-BR', 'es-419']);
+      expect([...opts.supportedLngs]).toEqual(['en-US', 'pt-BR', 'es-419', 'it-IT']);
     });
 
     it('uses translation as the default namespace', () => {
@@ -129,6 +133,11 @@ describe('catalog round-trip via i18next', () => {
     expect(t('chrome.hello')).toBe('hola, mundo');
   });
 
+  it('resolves chrome.hello in it-IT', async () => {
+    const t = await makeT('it-IT');
+    expect(t('chrome.hello')).toBe('ciao, mondo');
+  });
+
   it('falls back to en-US when a key is absent from the active locale', async () => {
     // Stand up a custom resource set: en-US has `chrome.only_en`, pt-BR
     // does not. With the canonical fallback chain, t('chrome.only_en')
@@ -142,6 +151,7 @@ describe('catalog round-trip via i18next', () => {
         'en-US': { translation: { chrome: { only_en: 'english-only' } } },
         'pt-BR': { translation: { chrome: {} } },
         'es-419': { translation: { chrome: {} } },
+        'it-IT': { translation: { chrome: {} } },
       },
     });
     expect(instance.t('chrome.only_en')).toBe('english-only');

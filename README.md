@@ -30,7 +30,7 @@ For a worked example of the format in action, see [docs/example-walkthrough.md](
 
 ## Localization
 
-UI localized in **English (US)**, **Brazilian Portuguese**, and **Latin American Spanish** (`en-US`, `pt-BR`, `es-419`) via `react-i18next` per [ADR 0024](docs/adr/0024-frontend-i18n-react-i18next-with-icu.md); the data model stays English-coded so events and replay are durable across translation updates. Participant-supplied content (statement wordings) is not translated.
+UI localized in **English (US)**, **Brazilian Portuguese**, **Latin American Spanish**, and **Italian** (`en-US`, `pt-BR`, `es-419`, `it-IT`) via `react-i18next` per [ADR 0024](docs/adr/0024-frontend-i18n-react-i18next-with-icu.md); the data model stays English-coded so events and replay are durable across translation updates. Participant-supplied content (statement wordings) is not translated. Per-locale catalogs live in [`packages/i18n-catalogs`](packages/i18n-catalogs), gated by a parity check and a native-speaker review pipeline (`make sync-reviews`).
 
 ## Local development
 
@@ -60,7 +60,7 @@ Development is workspace-based (pnpm workspaces under [apps/](apps/) and [packag
 
 Playwright specs live in [`tests/e2e/`](tests/e2e/) and run against the **single-origin** Fastify server — the same process serves the SPA bundles alongside the JSON / WebSocket API (see [`apps/server/src/routes/static-frontends.ts`](apps/server/src/routes/static-frontends.ts) and the [serve_static_frontends refinement](tasks/refinements/backend/serve_static_frontends.md)). No separate Vite preview; tests load each surface through the same URL a real browser would. Per [ADR 0026](docs/adr/0026-micro-frontend-root-app.md) the surface URLs use a micro-frontend layout — `/` (root landing + auth chrome), `/m/*` (moderator), `/p/*` (participant), `/a/*` (audience).
 
-Per-locale Chromium projects in [`playwright.config.ts`](playwright.config.ts) pre-seed the `aconversa_locale` cookie (see [`packages/i18n-catalogs/src/negotiation.ts`](packages/i18n-catalogs/src/negotiation.ts)) for each supported locale (`en-US`, `pt-BR`, `es-419`). A spec under `chromium-pt-BR` therefore boots the SPA with the pt-BR catalog already resolved — exactly the path a returning Brazilian moderator would take.
+Per-locale Chromium projects in [`playwright.config.ts`](playwright.config.ts) pre-seed the `aconversa_locale` cookie (see [`packages/i18n-catalogs/src/negotiation.ts`](packages/i18n-catalogs/src/negotiation.ts)) for each supported locale (`en-US`, `pt-BR`, `es-419`, `it-IT`). A spec under `chromium-pt-BR` therefore boots the SPA with the pt-BR catalog already resolved — exactly the path a returning Brazilian moderator would take. The projects are derived from `SUPPORTED_LOCALES`, so a new locale's project appears automatically.
 
 Two run modes:
 

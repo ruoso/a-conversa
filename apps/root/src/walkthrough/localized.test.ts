@@ -18,8 +18,8 @@ const LOCALES = Object.keys(WALKTHROUGH_OVERLAYS);
 const ALLOWED_FIELDS = new Set(['wording', 'content', 'new_wording']);
 
 describe('walkthrough locale overlays — structural integrity', () => {
-  it('covers pt-BR and es-419', () => {
-    expect(LOCALES.sort()).toEqual(['es-419', 'pt-BR']);
+  it('covers pt-BR, es-419, and it-IT', () => {
+    expect(LOCALES.sort()).toEqual(['es-419', 'it-IT', 'pt-BR']);
   });
 
   it('every overlay key is a real event id and overrides only the allowed text fields', () => {
@@ -35,11 +35,14 @@ describe('walkthrough locale overlays — structural integrity', () => {
     }
   });
 
-  it('both overlays translate the same set of events (parity)', () => {
-    const [a, b] = LOCALES;
-    expect(Object.keys(WALKTHROUGH_OVERLAYS[a!]!).sort()).toEqual(
-      Object.keys(WALKTHROUGH_OVERLAYS[b!]!).sort(),
-    );
+  it('every overlay translates the same set of events (parity)', () => {
+    const [first, ...rest] = LOCALES;
+    const reference = Object.keys(WALKTHROUGH_OVERLAYS[first!]!).sort();
+    for (const locale of rest) {
+      expect(Object.keys(WALKTHROUGH_OVERLAYS[locale]!).sort(), `${locale} overlay parity`).toEqual(
+        reference,
+      );
+    }
   });
 
   it('every rendered text event is covered: node wordings, annotation contents, the reword', () => {

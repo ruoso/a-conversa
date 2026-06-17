@@ -23,8 +23,8 @@
 //     guaranteed even on Playwright failures.
 //   - Avoids the "Playwright crashed; compose left running" footgun.
 //
-// **Per-locale projects.** The three Chromium projects pre-seed the
-// `aconversa_locale` cookie before the SPA loads. The cookie is the
+// **Per-locale projects.** One Chromium project per `SUPPORTED_LOCALES`
+// entry pre-seeds the `aconversa_locale` cookie before the SPA loads. The cookie is the
 // first signal `negotiateAuthenticatedLocale()` reads, so the SPA's
 // initial paint already uses the project's locale — exactly the path a
 // returning user would take.

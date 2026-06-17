@@ -176,6 +176,7 @@ describe('buildShortcutMatrix: totality and collision properties', () => {
       'en-US': { fact: 'f', predictive: 'p', value: 'v', normative: 'n', definitional: 'd' },
       'pt-BR': { fact: 'f', predictive: 'p', value: 'v', normative: 'n', definitional: 'd' },
       'es-419': { fact: 'f', predictive: 'p', value: 'v', normative: 'n', definitional: 'd' },
+      'it-IT': { fact: 'f', predictive: 'p', value: 'v', normative: 'n', definitional: 'd' },
     };
     for (const locale of SUPPORTED_LOCALES) {
       for (const kind of METHODOLOGY_KINDS) {

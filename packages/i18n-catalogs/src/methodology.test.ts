@@ -346,6 +346,7 @@ describe('moderator.hoverPopover.edgeEndpointsReference round-trip', () => {
     'en-US': { node: 'node', annotation: 'annotation' },
     'pt-BR': { node: 'nó', annotation: 'anotação' },
     'es-419': { node: 'nodo', annotation: 'anotación' },
+    'it-IT': { node: 'nodo', annotation: 'annotazione' },
   } as const;
   for (const locale of SUPPORTED_LOCALES) {
     it(`renders the localized (kind) suffix for both endpoints in ${locale}`, async () => {
