@@ -33,7 +33,7 @@ import {
   getRelativeTimeFormatter,
 } from './format.js';
 
-const LOCALES = ['en-US', 'pt-BR', 'es-419'] as const;
+const LOCALES = ['en-US', 'pt-BR', 'es-419', 'it-IT'] as const;
 
 const SAMPLE_DATE = new Date(Date.UTC(2026, 4, 10, 14, 30, 0));
 

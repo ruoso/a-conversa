@@ -9,8 +9,9 @@
 // Its typography is doubly sensitive: it has to read crisply on a video
 // feed AND it has to render every diacritic the v1 locales produce
 // (Portuguese tildes, accents, cedillas; Spanish accents, eñes,
-// inverted punctuation) without kerning or clipping artifacts. This
-// module is the **policy** ADR-style data substrate for that choice.
+// inverted punctuation; Italian grave / acute accented vowels) without
+// kerning or clipping artifacts. This module is the **policy** ADR-style
+// data substrate for that choice.
 //
 // The two upstream pieces this module integrates:
 //
@@ -24,7 +25,7 @@
 //      will fold into its theme block when it materializes (deferred
 //      per ADR 0005's Consequences: "Workspace realization deferred").
 //
-//   2. The v1 catalogs (`pt-BR.json`, `es-419.json`) — these contain
+//   2. The v1 catalogs (`pt-BR.json`, `es-419.json`, `it-IT.json`) — these contain
 //      the actual strings the audience surface renders. Every label
 //      in those catalogs sits inside the **Latin Extended-A** Unicode
 //      block (U+0000–U+024F, comprising Basic Latin + Latin-1
@@ -177,10 +178,14 @@ export const V1_LOCALE_CODEPOINT_RANGES: ReadonlyArray<readonly [number, number]
  * es-419 (the accented vowels).
  */
 export const REQUIRED_DIACRITICS: Readonly<
-  Record<'pt-BR' | 'es-419' | 'shared', readonly string[]>
+  Record<'pt-BR' | 'es-419' | 'it-IT' | 'shared', readonly string[]>
 > = {
   'pt-BR': ['ç', 'Ç', 'ã', 'Ã', 'õ', 'Õ', 'â', 'Â', 'ê', 'Ê', 'ô', 'Ô'],
   'es-419': ['ñ', 'Ñ', '¿', '¡'],
+  // Italian carries grave- and acute-accented vowels: à (città), è (è),
+  // é (perché), ì (così), ò (però), ù (più). All lie in Latin-1
+  // Supplement, so Inter covers them.
+  'it-IT': ['à', 'è', 'é', 'ì', 'ò', 'ù'],
   // Acute-accented vowels appear in both pt-BR and es-419.
   shared: ['á', 'Á', 'é', 'É', 'í', 'Í', 'ó', 'Ó', 'ú', 'Ú'],
 };

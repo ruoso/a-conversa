@@ -6,7 +6,7 @@ and [ADR 0024](../../docs/adr/0024-frontend-i18n-react-i18next-with-icu.md).
 
 ## What lives here
 
-- `src/catalogs/en-US.json`, `src/catalogs/pt-BR.json`, `src/catalogs/es-419.json` — the three v1 locale catalogs. Each is a single nested object keyed first by namespace (`chrome` / `methodology` / `diagnostics` / `errors`) and then by string id.
+- `src/catalogs/en-US.json`, `src/catalogs/pt-BR.json`, `src/catalogs/es-419.json`, `src/catalogs/it-IT.json` — the locale catalogs. Each is a single nested object keyed first by namespace (`chrome` / `methodology` / `diagnostics` / `errors`) and then by string id.
 - `src/config.ts` — the canonical `i18next.init` configuration every app passes through (`buildResources`, `buildInitOptions`, `FALLBACK_LNG`, `SUPPORTED_LOCALES`, `NAMESPACES`).
 - `src/index.ts` — re-exports of `src/config.ts` plus types.
 - `scripts/check-parity.ts` — the parity-check CI gate; runs via `pnpm --filter @a-conversa/i18n-catalogs run check`.
@@ -29,7 +29,7 @@ await i18next
   .init(buildInitOptions(locale));
 ```
 
-After init, `t('chrome.hello')` resolves through the dotted-key lookup. The fallback chain (`pt-BR` → `pt` → `en-US`, `es-419` → `es` → `en-US`) is wired by `FALLBACK_LNG`.
+After init, `t('chrome.hello')` resolves through the dotted-key lookup. The fallback chain (`pt-BR` → `pt` → `en-US`, `es-419` → `es` → `en-US`, `it-IT` → `it` → `en-US`) is wired by `FALLBACK_LNG`.
 
 Locale detection (browser-detector vs. URL-prefix per surface) lives in `src/negotiation.ts` and is re-exported from the package root. The cookie name `aconversa_locale` is settled by `frontend_i18n.i18n_locale_negotiation`.
 
@@ -37,13 +37,13 @@ Locale detection (browser-detector vs. URL-prefix per surface) lives in `src/neg
 
 The package exports two negotiation helpers (see `src/negotiation.ts`):
 
-- `negotiateAuthenticatedLocale()` — for the moderator, participant, and private-audience surfaces. Resolution chain: `aconversa_locale` cookie → `navigator.languages` (canonicalized onto the v1 supported set) → `en-US`. Backed by `i18next-browser-languagedetector` per ADR 0024.
+- `negotiateAuthenticatedLocale()` — for the moderator, participant, and private-audience surfaces. Resolution chain: `aconversa_locale` cookie → `navigator.languages` (canonicalized onto the supported set) → `en-US`. Backed by `i18next-browser-languagedetector` per ADR 0024.
 - `negotiateUrlLocale(pathname?)` — for the public audience and replay surfaces. Reads the leading URL segment (`/pt-BR/sessions/abc123`). Returns `{ locale, residualPath }`. Falls back to `en-US` when no prefix is present or the prefix doesn't resolve.
 
 Cookie shape:
 
 - **Name**: `aconversa_locale`
-- **Value**: canonical tag (`en-US` / `pt-BR` / `es-419`)
+- **Value**: canonical tag (`en-US` / `pt-BR` / `es-419` / `it-IT`)
 - **Path**: `/`
 - **Max-Age**: 31_536_000 (one year)
 - **SameSite**: `Lax`
@@ -56,7 +56,7 @@ No `HttpOnly` (the frontend reads it). No `Domain` (host-only). The backend igno
 ## Adding a string
 
 1. Add the key under the appropriate namespace in `src/catalogs/en-US.json`.
-2. Add the same key path in `src/catalogs/pt-BR.json` and `src/catalogs/es-419.json` with the locale-appropriate translation.
+2. Add the same key path in `src/catalogs/pt-BR.json`, `src/catalogs/es-419.json`, and `src/catalogs/it-IT.json` with the locale-appropriate translation.
 3. Run `pnpm --filter @a-conversa/i18n-catalogs run check` — the parity check exits non-zero if any locale is missing the key (or has a key not present in `en-US`, which signals a typo or stale translation).
 4. Reference the key from a consumer via `t('chrome.<id>')`.
 
@@ -67,10 +67,11 @@ Native-speaker + philosophical review is gating for any string under `methodolog
 ```
 pt-BR → pt   → en-US
 es-419 → es  → en-US
+it-IT  → it  → en-US
 en-US  → en
 ```
 
-Intermediate language-only tags (`pt`, `es`, `en`) are present so a future generic-Portuguese or generic-Spanish catalog can land without editing every consumer. Today they resolve through to `en-US` because no `pt.json` / `es.json` / `en.json` exists.
+Intermediate language-only tags (`pt`, `es`, `it`, `en`) are present so a future generic-Portuguese / generic-Spanish / generic-Italian catalog can land without editing every consumer. Today they resolve through to `en-US` because no `pt.json` / `es.json` / `it.json` / `en.json` exists.
 
 ## Namespacing
 

@@ -25,6 +25,16 @@ lives in the git log and the project WBS (`tasks/`).
 
 ## Unreleased
 
+- **Italian (`it-IT`) UI localization.** Added a fourth supported
+  locale: a full Italian catalog across every surface (moderator,
+  participant, audience, replay, landing), wired through
+  `SUPPORTED_LOCALES`, the `it-IT → it → en-US` fallback chain, the
+  parity check, the audience-typography diacritic policy, the
+  walkthrough demo content overlay, the landing-page locale switcher,
+  and the native-speaker review pipeline (`make sync-reviews`). The
+  Italian glossary still awaits native-speaker + philosophical sign-off
+  (tracked in `packages/i18n-catalogs/src/catalogs/it-IT.review.json`).
+
 ## 2026.06.16
 
 Solo prep mode (milestone M13) — map one side of a topic on your own —

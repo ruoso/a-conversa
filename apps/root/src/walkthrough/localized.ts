@@ -1,8 +1,8 @@
 // Locale overlay for the walkthrough's DEMO CONTENT — the node wordings
 // and annotation texts the graph renders. The canonical event log stays
 // English (it is also the server/test fixture); when the landing locale
-// is pt-BR or es-419 the demo merges a per-locale overlay over the
-// canonical events before they reach the renderer.
+// is pt-BR, es-419, or it-IT the demo merges a per-locale overlay over
+// the canonical events before they reach the renderer.
 //
 // The overlay is keyed by EVENT ID and overrides only human-text payload
 // fields (`wording` on node-created, `content` on annotation-created,
@@ -23,6 +23,7 @@ import type { Event } from '@a-conversa/shared-types';
 import { walkthroughEvents } from './index.js';
 import ptBROverlay from './overlays/pt-BR.json' with { type: 'json' };
 import es419Overlay from './overlays/es-419.json' with { type: 'json' };
+import itITOverlay from './overlays/it-IT.json' with { type: 'json' };
 
 /** The overridable human-text fields, per event id. */
 export interface WalkthroughOverlayEntry {
@@ -36,6 +37,7 @@ export type WalkthroughOverlay = Readonly<Record<string, WalkthroughOverlayEntry
 export const WALKTHROUGH_OVERLAYS: Readonly<Record<string, WalkthroughOverlay>> = {
   'pt-BR': ptBROverlay,
   'es-419': es419Overlay,
+  'it-IT': itITOverlay,
 };
 
 /**

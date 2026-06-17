@@ -49,6 +49,12 @@ describe('createI18nInstance', () => {
     await i18n.changeLanguage('en-US');
   });
 
+  it('changeLanguage("it-IT") resolves it-IT catalog keys', async () => {
+    await i18n.changeLanguage('it-IT');
+    expect(i18n.t('chrome.hello')).toBe('ciao, mondo');
+    await i18n.changeLanguage('en-US');
+  });
+
   it('ICU interpolation: auth.login.welcome with {name}', () => {
     expect(i18n.t('auth.login.welcome', { name: 'alice' })).toBe('Welcome, alice');
   });

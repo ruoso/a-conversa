@@ -37,6 +37,7 @@ const LOCALE_LABELS: Record<SupportedLocale, string> = {
   'en-US': 'English',
   'pt-BR': 'Português (Brasil)',
   'es-419': 'Español (Latinoamérica)',
+  'it-IT': 'Italiano',
 };
 
 function isSupportedLocale(value: string): value is SupportedLocale {

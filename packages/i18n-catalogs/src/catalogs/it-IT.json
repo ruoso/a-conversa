@@ -1,0 +1,1538 @@
+{
+  "discovery": {
+    "search": {
+      "label": "Cerca per argomento",
+      "placeholder": "Cerca sessioni…",
+      "minLengthHint": "Digita almeno {min} caratteri per cercare"
+    },
+    "dateFilter": {
+      "fromLabel": "Iniziata dopo",
+      "toLabel": "Iniziata prima",
+      "lobbyExclusionNote": "Le sessioni non ancora iniziate sono nascoste mentre è attivo un filtro per data."
+    },
+    "status": {
+      "lobby": "Sala d'attesa",
+      "live": "Dal vivo",
+      "ended": "Conclusa"
+    },
+    "columns": {
+      "topic": "Argomento",
+      "status": "Stato",
+      "startedAt": "Iniziata",
+      "endedAt": "Conclusa",
+      "actions": "Azioni"
+    },
+    "list": {
+      "label": "Sessioni"
+    },
+    "pagination": {
+      "summary": "Visualizzazione di {start}–{end} su {total, plural, one {# sessione} other {# sessioni}}",
+      "previous": "Pagina precedente",
+      "next": "Pagina successiva"
+    },
+    "loading": "Caricamento delle sessioni…",
+    "empty": "Nessuna sessione corrisponde alla ricerca.",
+    "error": {
+      "message": "Qualcosa è andato storto nel caricamento delle sessioni.",
+      "retry": "Riprova"
+    },
+    "notStarted": "—",
+    "publicSessions": {
+      "title": "Sessioni pubbliche",
+      "subtitle": "Esplora i dibattiti pubblici già iniziati."
+    },
+    "mySessions": {
+      "title": "Le mie sessioni",
+      "subtitle": "Sessioni che ospiti o a cui partecipi — comprese le sale d'attesa in cui puoi rientrare.",
+      "role": {
+        "host": "Organizzatore",
+        "moderator": "Moderatore",
+        "debater": "Dibattente",
+        "ariaLabel": "Il tuo ruolo: {role}"
+      },
+      "solo": {
+        "label": "Preparazione in solitaria",
+        "ariaLabel": "Questa sessione è una preparazione in solitaria — una mappa di visione del mondo per una sola persona"
+      }
+    },
+    "joinLive": {
+      "label": "Entra dal vivo",
+      "ariaLabel": "Entra dal vivo: {topic}"
+    },
+    "seeReplay": {
+      "label": "Vedi il replay",
+      "ariaLabel": "Vedi il replay: {topic}"
+    }
+  },
+  "chrome": {
+    "hello": "ciao, mondo"
+  },
+  "root": {
+    "landing": {
+      "eyebrow": "a-conversa",
+      "body": "App host micro-frontend"
+    }
+  },
+  "landing": {
+    "demo": {
+      "regionLabel": "Percorso guidato interattivo del dibattito",
+      "previous": "Passo precedente",
+      "next": "Passo successivo",
+      "play": "Riproduci",
+      "pause": "Pausa",
+      "scrubberLabel": "Posizione nel percorso guidato",
+      "stepStatus": "Passo {step} di {total}",
+      "compactRegionLabel": "Percorso guidato del dibattito (compatto)",
+      "previousSegment": "Sezione precedente",
+      "nextSegment": "Sezione successiva",
+      "embedRegionLabel": "Dimostrazione del percorso guidato",
+      "caption": {
+        "opening": {
+          "eyebrow": "Un unico grafo condiviso",
+          "title": "Ogni dibattito inizia con una singola affermazione.",
+          "body": "Due dibattenti e un moderatore lavorano su un'unica mappa condivisa — non monologhi paralleli. Ecco la posizione di apertura, visibile a tutti."
+        },
+        "decompose": {
+          "eyebrow": "Scomposizione",
+          "title": "Scomponi un'affermazione nelle parti su cui poggia.",
+          "body": "Non puoi essere d'accordo o in disaccordo con uno slogan. L'affermazione di apertura viene scomposta nelle sotto-affermazioni specifiche che la sostengono davvero."
+        },
+        "consensus": {
+          "eyebrow": "Vincolato al consenso",
+          "title": "Niente viene accettato finché non sono tutti d'accordo.",
+          "body": "Un collegamento diventa «concordato» solo quando entrambi i dibattenti e il moderatore lo accettano. La struttura di questa mappa si guadagna, non si afferma e basta."
+        },
+        "counter": {
+          "eyebrow": "Stessa mappa, entrambe le parti",
+          "title": "L'altra parte costruisce sulla stessa struttura.",
+          "body": "La contro-argomentazione non apre un nuovo filo — si aggancia esattamente dove incide sull'affermazione, così il disaccordo resta sempre in vista."
+        },
+        "contradiction": {
+          "eyebrow": "Contraddizioni interne",
+          "title": "Individua esattamente dove due affermazioni si scontrano.",
+          "body": "Una confutazione collega un'affermazione all'esatta affermazione che contraddice. Entrambe le parti concordano prima su dove sono in disaccordo — il passo che la maggior parte delle discussioni salta."
+        },
+        "classification": {
+          "eyebrow": "Discrepanze di categoria",
+          "title": "Le stesse parole possono essere un TIPO diverso di affermazione.",
+          "body": "È un valore, una previsione o un fatto? Etichettare il tipo di ogni affermazione svela il modo più comune in cui i dibattiti deragliano: trattare un tipo di enunciato come un altro."
+        },
+        "axiom": {
+          "eyebrow": "Assiomi fondanti",
+          "title": "Segui il «perché» finché non tocca la roccia di fondo.",
+          "body": "Alcune affermazioni non possono essere argomentate oltre — sono il punto in cui poggia una visione del mondo. La mappa segnala questi assiomi invece di fingere che il divario riguardi le prove."
+        },
+        "interpretive_split": {
+          "eyebrow": "Parlarsi addosso",
+          "title": "A volte lo scontro è su cosa significhi una frase.",
+          "body": "Un'affermazione viene divisa nelle sue letture distinte — una epistemica, una metafisica — così ciascuna è argomentata per sé, invece di parlarsi addosso a vicenda."
+        },
+        "finale": {
+          "eyebrow": "La mappa finita",
+          "title": "Un dibattito che puoi davvero vedere.",
+          "body": "Ciò che è concordato, ciò che è ancora conteso e gli assiomi sottostanti — una struttura condivisa, non la trascrizione di due persone che si parlano addosso."
+        }
+      },
+      "chatLabel": "Dialogo del dibattito",
+      "dialogue": {
+        "speaker": {
+          "maria": "Maria",
+          "anna": "Anna",
+          "ben": "Ben"
+        },
+        "intro": {
+          "text": "Buonasera e benvenuti ad a-conversa. La domanda di stasera: gli zoo dovrebbero esistere? Anna difende il sì; Ben, il no. Io non prendo posizione — gestisco la lavagna. L'obiettivo non è vincere; è scoprire esattamente dove siete davvero in disaccordo."
+        },
+        "floor": {
+          "text": "Anna, la parola a te — apri con la tua posizione centrale, una frase se ci riesci. Ben, trattieni la risposta."
+        },
+        "anna_opens": {
+          "text": "Gli zoo moderni accreditati dovrebbero esistere perché, nel complesso, fanno più bene che male — per la conservazione, per la comprensione pubblica della fauna selvatica e per gli animali a cui prestano cura."
+        },
+        "decompose_ask": {
+          "text": "Quella frase fa molto lavoro. Vorrei scomporla: un nodo definitorio in apertura, un'affermazione ombrello e tre gambe di sostegno. E «zoo moderni accreditati» è una mossa definitoria — le strutture non accreditate sono semplicemente fuori dall'ambito?"
+        },
+        "anna_scope": {
+          "text": "La scomposizione è fedele — quelle sono esattamente le tre gambe. E sì, è definitoria: difendo le istituzioni accreditate AZA e le loro equivalenti, non i serragli da bordo strada."
+        },
+        "bridge_flag": {
+          "text": "Segnalo a entrambi: queste affermazioni sono normative — a un certo punto ci servirà il ponte dalle affermazioni empiriche al «dovrebbe». Ben, accetti l'ambito e la mappa?"
+        },
+        "ben_scope": {
+          "text": "L'accetto come ambito — ma metti agli atti che la linea accreditato/non accreditato fa lavoro argomentativo: Anna può prendere le distanze dai casi peggiori. E più avanti vorrò una gamba mia, sul costo intrinseco della cattività."
+        },
+        "log_annotation": {
+          "text": "Registro l'accettazione di Ben con l'annotazione allegata, così non va persa."
+        },
+        "ben_withdraw": {
+          "text": "Un'ultima cosa prima di costruire: sospendo il mio accordo sul fatto che la gamba del benessere sostenga l'ombrello. Se la cattività comporta un costo che non si riduce al benessere, è proprio quel sostegno a essere in discussione."
+        },
+        "ben_captivity": {
+          "text": "Ecco la gamba: il confinamento di animali dall'ampio raggio e cognitivamente complessi impone un costo moralmente significativo all'individuo — indipendente dagli esiti di benessere — e ogni beneficio va bilanciato contro di esso."
+        },
+        "operationalize": {
+          "text": "Ben, è composto — lo divido nell'affermazione sul costo e in quella sul bilanciamento. E un'operazionalizzazione sull'affermazione del costo: quale prova ti farebbe cambiare idea? È revocabile, o vuoi un contrassegno di assioma?"
+        },
+        "ben_defeasible": {
+          "text": "Revocabile. Se la scienza del benessere e la preferenza rivelata convergessero sull'assenza di interessi insoddisfatti residui in animali in cattività ben gestiti, la lascerei cadere. La garanzia è l'interesse all'agire: un prigioniero contento è comunque leso."
+        },
+        "warrant": {
+          "text": "Catturo il revocatore con la sua confutazione pre-impegnata, e la garanzia: il principio delle capacità costitutive più l'affermazione empirica su quali siano le capacità di questi animali. Ben — il principio è autonomo per te?"
+        },
+        "ben_capabilities": {
+          "text": "Onestamente no — è a valle di una visione delle capacità: una forma di fioritura propria di un tipo di creatura. Premi abbastanza e tocchi il mio vero fondo: una vita ha una forma che le è dovuta."
+        },
+        "classify_normative": {
+          "text": "Catturo quel fondo come nodo a sé — lo propongo come normativo."
+        },
+        "ben_value_pushback": {
+          "text": "Contesto sul tipo. Non è una norma per cui argomento — è valore di fondo. Classificalo per ciò che è."
+        },
+        "reclassify_value": {
+          "text": "Giusto. Ritiro «normativo»; lo propongo come affermazione di valore."
+        },
+        "ben_axiom": {
+          "text": "E sì — proponi tu il contrassegno di assioma su di esso per me. È il mio fondo; tutto ciò che potrei offrire a sostegno lo presuppone già. La cornice delle capacità sopra di esso resta rispondibile all'argomentazione."
+        },
+        "anna_axiom": {
+          "text": "Non respingerò l'assioma di Ben — fingere che le vite non abbiano forme pur di vincere un dibattito sarebbe disonesto. Contrassegnalo anche per me. Ma la riduzione corre nell'altro senso: il benessere è il modo in cui sappiamo quali capacità contano."
+        },
+        "shared_axiom": {
+          "text": "Due contrassegni di assioma su un solo nodo — roccia di fondo condivisa da cornici diverse. Per il pubblico: la domanda non è più se le vite abbiano forme che possono essere lese. È come sappiamo quali forme, e cosa ne consegue."
+        },
+        "reword": {
+          "text": "Una passata di operazionalizzazione, Anna — hai detto «quasi sempre». Stringo la formulazione in qualcosa con cui la piattaforma può lavorare: «in quasi tutti i casi»."
+        },
+        "split": {
+          "text": "Ho sentito due affermazioni che servono su righe separate: come identifichiamo le capacità costitutive — epistemica — e se non siano altro che benessere travestito — metafisica. Propongo una divisione interpretativa."
+        },
+        "anna_reframe": {
+          "text": "Allora lasciami nominare la riformulazione: se il benessere è l'accesso alle capacità costitutive, la questione del bilancio della gestione è la forma operativa di questa disputa — non un'elusione."
+        },
+        "anna_candidates": {
+          "text": "Candidati esistono — la risalita riproduttiva del salmone d'allevamento, la struttura del branco di lupi, il bonsai che chiamiamo atrofizzato senza invocare la sofferenza. Ma ciascuno è contestabile; potrei star proiettando una narrazione di specie."
+        },
+        "ben_contests": {
+          "text": "Contesto la riformulazione — in modo netto. La lettura epistemica l'accetto senza riserve, e non insisterò sul punto che Anna ha già concesso; sarebbe far punti, non pensare. Ma la cornice del bilancio degrada di soppiatto l'assioma che entrambi abbiamo contrassegnato: il dovuto viene prima."
+        },
+        "crux": {
+          "text": "Quindi il disaccordo vivo è netto, piccolo e reale: il dovuto viene prima, con la contabilità del benessere a valle — oppure entrano insieme? Questo è il nocciolo. Tutto il resto era impalcatura per trovarlo."
+        },
+        "deadlock": {
+          "text": "Lo registro come disaccordo vivo — non un fallimento; un nocciolo individuato."
+        },
+        "wrap": {
+          "text": "Dopo la pausa porremo loro il nocciolo direttamente. Stesso tavolo, stesso strumento, domanda più ristretta. Restate con noi."
+        }
+      }
+    },
+    "hero": {
+      "eyebrow": "a-conversa",
+      "title": "Vedi esattamente dove sta davvero un disaccordo.",
+      "hypothesis": "La maggior parte dei disaccordi non riguarda davvero la cosa che si discute. O qualcuno si sta contraddicendo in silenzio, oppure entrambe le parti trattano lo stesso enunciato come un tipo diverso di affermazione — un fatto, un valore, una previsione — e si parlano addosso. a-conversa rende visibile quella struttura, così il vero disaccordo non ha più dove nascondersi."
+    },
+    "howItWorks": {
+      "title": "Come funziona",
+      "items": {
+        "participants": {
+          "title": "Due dibattenti, un moderatore",
+          "body": "Due persone argomentano un'unica domanda mentre un moderatore guida la struttura, non il verdetto. Tutti lavorano sullo stesso problema nello stesso momento."
+        },
+        "sharedGraph": {
+          "title": "Un unico grafo condiviso e vivo",
+          "body": "Ogni affermazione, obiezione e collegamento approda su un'unica mappa che cresce insieme al dibattito — non due trascrizioni separate. Ciò a cui ciascuna parte risponde resta sempre in piena vista."
+        },
+        "consensus": {
+          "title": "Niente viene accettato finché non sono tutti d'accordo",
+          "body": "Un'affermazione o un collegamento entra nella struttura concordata solo quando entrambi i dibattenti e il moderatore lo accettano. La struttura si guadagna, non si afferma e basta."
+        }
+      }
+    },
+    "surfaces": {
+      "title": "Cosa fa emergere",
+      "items": {
+        "contradictions": {
+          "title": "Contraddizioni interne",
+          "body": "Quando due affermazioni che una parte ha accettato non possono essere entrambe vere, il grafo mostra esattamente dove si scontrano — invece di lasciare il conflitto sepolto."
+        },
+        "categories": {
+          "title": "Discrepanze di categoria",
+          "body": "È un fatto, un valore o una previsione? Etichettare il tipo di ogni affermazione svela il modo più comune in cui i dibattiti deragliano: trattare un tipo di enunciato come un altro."
+        },
+        "axioms": {
+          "title": "Assiomi fondanti",
+          "body": "Segui ogni «perché» finché non si ferma. Alcune affermazioni non possono essere argomentate oltre — sono il punto in cui poggia una visione del mondo. La mappa li segnala invece di fingere che il divario riguardi le prove."
+        }
+      }
+    },
+    "openSource": {
+      "title": "Costruito allo scoperto",
+      "body": "a-conversa è open source. Leggi il codice, ospita la tua istanza o adotta il formato di dibattito per la tua comunità — conta più il metodo della piattaforma.",
+      "repoLinkLabel": "Vedi il sorgente su GitHub",
+      "licenseNote": "Distribuito con licenza {license}.",
+      "licenseLinkLabel": "Leggi la licenza"
+    },
+    "cta": {
+      "title": "Avvia un dibattito",
+      "body": "Crea una sessione e metti un vero disaccordo sulla mappa — oppure accedi per riprendere da dove avevi lasciato.",
+      "browsePublicSessions": "Esplora le sessioni pubbliche",
+      "viewMySessions": "Le mie sessioni"
+    },
+    "footer": {
+      "tagline": "a-conversa — il dibattito strutturato che puoi vedere.",
+      "note": "Open source · {license}",
+      "localeLabel": "Lingua",
+      "regionLabel": "Piè di pagina del sito"
+    }
+  },
+  "auth": {
+    "login": {
+      "title": "Accedi",
+      "button": "Accedi con SSO",
+      "checking": "Verifica della sessione…",
+      "welcome": "Benvenuto/a, {name}",
+      "logout": "Esci"
+    },
+    "screenName": {
+      "title": "Scegli il tuo nome visualizzato",
+      "label": "Nome visualizzato",
+      "submit": "Continua",
+      "helper": "{used}/{max} caratteri",
+      "errors": {
+        "empty": "Inserisci un nome visualizzato.",
+        "whitespaceOnly": "Il nome visualizzato non può essere composto solo da spazi.",
+        "tooLong": "Il nome visualizzato deve avere al massimo 64 caratteri.",
+        "invalidCharacter": "Il nome visualizzato contiene un carattere non consentito (controllo / sovrascrittura bidirezionale / non stampabile).",
+        "alreadySet": "Questo account ha già un nome visualizzato.",
+        "pendingCookieInvalid": "Il tuo accesso è scaduto. Accedi di nuovo.",
+        "generic": "Impossibile salvare il nome visualizzato. Riprova."
+      }
+    }
+  },
+  "methodology": {
+    "kind": {
+      "fact": "Fatto",
+      "predictive": "Predittivo",
+      "value": "Valore",
+      "normative": "Normativo",
+      "definitional": "Definitorio"
+    },
+    "edgeRole": {
+      "supports": {
+        "label": "Sostiene",
+        "description": "La fonte fornisce prove o sostegno per il bersaglio."
+      },
+      "rebuts": {
+        "label": "Confuta",
+        "description": "La fonte mette in discussione o confuta il bersaglio."
+      },
+      "qualifies": {
+        "label": "Qualifica",
+        "description": "La fonte attenua la portata o il grado del bersaglio — «di solito», «nella maggior parte dei casi», «tranne quando X»."
+      },
+      "bridges-from": {
+        "label": "Ponte da",
+        "description": "Uscente da un nodo di garanzia verso i dati su cui si basa."
+      },
+      "bridges-to": {
+        "label": "Ponte verso",
+        "description": "Uscente da un nodo di garanzia verso l'affermazione che autorizza."
+      },
+      "defines": {
+        "label": "Definisce",
+        "description": "La fonte fornisce il significato di un termine usato nel bersaglio."
+      },
+      "contradicts": {
+        "label": "Contraddice",
+        "description": "Fonte e bersaglio sono in conflitto; non possono essere entrambi veri."
+      }
+    },
+    "facetState": {
+      "proposed": "Proposto",
+      "agreed": "Concordato",
+      "disputed": "Conteso",
+      "meta-disagreement": "Meta-disaccordo",
+      "committed": "Consolidato",
+      "withdrawn": "Ritirato"
+    },
+    "facet": {
+      "wording": "Formulazione",
+      "classification": "Classificazione",
+      "substance": "Sostanza",
+      "proposal": "Proposta"
+    },
+    "substance": {
+      "agreed": "Vale",
+      "disputed": "Non vale"
+    },
+    "voteChoice": {
+      "agree": "Concorda",
+      "dispute": "Contesta",
+      "withdraw": "Ritira"
+    },
+    "annotationKind": {
+      "note": "Nota",
+      "reframe": "Riformulazione",
+      "scope-change": "Cambio di ambito",
+      "stance": "Posizione"
+    },
+    "axiomMark": {
+      "label": "Contrassegno di assioma",
+      "tooltip": "Assioma contrassegnato da {participantId}",
+      "srLabel": "Contrassegno di assioma del partecipante {participantId}",
+      "pendingTooltip": "Contrassegno di assioma in sospeso di {participantId}",
+      "pendingSrLabel": "Contrassegno di assioma in sospeso del partecipante {participantId} — non ancora consolidato"
+    },
+    "axiomMarkBadge": {
+      "tooltip": "{screenName}",
+      "srLabel": "Roccia di fondo per {screenName}"
+    },
+    "voteIndicator": {
+      "label": "Il partecipante {participantId} ha votato {choice}"
+    },
+    "voteIndicatorChoice": {
+      "agree": "concorda",
+      "dispute": "contesta",
+      "withdraw": "ritira"
+    },
+    "diagnostic": {
+      "cycle": "Ciclo",
+      "contradiction": "Contraddizione",
+      "multi-warrant": "Garanzie multiple",
+      "dangling-claim": "Affermazione sospesa",
+      "coherency-hint": "Suggerimento di coerenza"
+    }
+  },
+  "moderator": {
+    "createSession": {
+      "title": "Crea una sessione",
+      "topic": {
+        "label": "Argomento del dibattito",
+        "placeholder": "Su cosa si dibatterà?"
+      },
+      "privacy": {
+        "label": "Privacy",
+        "public": "Pubblica — consenti il riferimento tra sessioni",
+        "private": "Privata — limita ai partecipanti invitati"
+      },
+      "solo": {
+        "label": "Solo io — preparazione in solitaria",
+        "description": "Mappa una sola parte di un argomento per conto tuo — non c'è un secondo partecipante e le tue decisioni si consolidano man mano che le prendi."
+      },
+      "helper": "{used}/{max} caratteri",
+      "submit": "Crea sessione",
+      "errors": {
+        "topicRequired": "Inserisci un argomento di dibattito.",
+        "topicTooLong": "L'argomento del dibattito deve avere al massimo 256 caratteri.",
+        "privacyInvalid": "Scegli pubblica o privata.",
+        "validation": "Impossibile creare la sessione. Controlla i dati inseriti.",
+        "unauthenticated": "La tua sessione è scaduta. Accedi di nuovo.",
+        "network": "Impossibile raggiungere il server. Riprova.",
+        "generic": "Qualcosa è andato storto. Riprova."
+      }
+    },
+    "invite": {
+      "title": "Invita partecipanti",
+      "loading": "Caricamento della sessione…",
+      "retry": "Riprova",
+      "errors": {
+        "fetchFailed": "Impossibile caricare la sessione. Riprova."
+      },
+      "privacy": {
+        "public": "Pubblica",
+        "private": "Privata"
+      },
+      "role": {
+        "moderator": "Moderatore",
+        "debater-A": "Dibattente A",
+        "debater-B": "Dibattente B"
+      },
+      "slot": {
+        "moderator": {
+          "label": "Moderatore (tu)"
+        },
+        "debater-A": {
+          "label": "Dibattente A"
+        },
+        "debater-B": {
+          "label": "Dibattente B"
+        },
+        "empty": "In attesa di {role}"
+      },
+      "copyLink": {
+        "label": "Copia il link di invito",
+        "copied": "Copiato!",
+        "fallbackHint": "Impossibile copiare automaticamente. Seleziona il link sopra e copialo manualmente.",
+        "inputAriaLabel": "Link di invito per {role}"
+      },
+      "enterSession": {
+        "label": "Entra nella sessione"
+      },
+      "lobby": {
+        "ready": {
+          "present": "Pronto",
+          "pending": "Non ancora entrato"
+        },
+        "bothReady": {
+          "banner": "Entrambi i dibattenti sono entrati! Pronti per iniziare."
+        },
+        "solo": {
+          "banner": "Preparazione in solitaria — nessuno da attendere. Entra quando sei pronto."
+        },
+        "disabledTooltip": {
+          "awaiting-A": "In attesa del Dibattente A",
+          "awaiting-B": "In attesa del Dibattente B",
+          "awaiting-both": "In attesa di entrambi i dibattenti"
+        },
+        "enterHint": {
+          "ready": "Clicca per entrare nella sessione.",
+          "solo": "Sei in solitaria — entra per iniziare a mappare la tua parte.",
+          "awaiting-A": "In attesa che il Dibattente A entri prima di poter entrare.",
+          "awaiting-B": "In attesa che il Dibattente B entri prima di poter entrare.",
+          "awaiting-both": "In attesa che entrambi i dibattenti entrino prima di poter entrare."
+        }
+      }
+    },
+    "rightSidebar": {
+      "emptyPanePlaceholder": "Prossimamente",
+      "toggleAria": "{expanded, select, true {Comprimi pannello} other {Espandi pannello}}",
+      "panes": {
+        "pendingProposals": {
+          "title": "Proposte in sospeso"
+        },
+        "diagnosticFlags": {
+          "title": "Segnalazioni diagnostiche"
+        },
+        "changeHistory": {
+          "title": "Cronologia delle modifiche"
+        }
+      }
+    },
+    "changeHistory": {
+      "paneAriaLabel": "Elenco della cronologia delle modifiche",
+      "systemActor": "Sistema",
+      "loading": "Caricamento della cronologia delle modifiche…",
+      "error": "Impossibile caricare la cronologia delle modifiche.",
+      "retry": "Riprova",
+      "emptyState": "Ancora nessun evento",
+      "kind": {
+        "session-created": "Sessione creata",
+        "session-ended": "Sessione conclusa",
+        "participant-joined": "Partecipante entrato",
+        "participant-left": "Partecipante uscito",
+        "node-created": "Enunciato creato",
+        "edge-created": "Collegamento creato",
+        "annotation-created": "Annotazione creata",
+        "entity-included": "Entità inclusa",
+        "proposal": "Proposta",
+        "vote": "Voto",
+        "commit": "Consolidamento",
+        "meta-disagreement-marked": "Meta-disaccordo contrassegnato",
+        "snapshot-created": "Istantanea creata",
+        "entity-removed": "Entità rimossa",
+        "session-mode-changed": "Modalità della sessione cambiata",
+        "withdraw-agreement": "Accordo ritirato",
+        "proposal-withdrawn": "Proposta ritirata"
+      },
+      "summary": {
+        "participantJoined": "{name} ({role, select, moderator {Moderatore} debaterA {Dibattente A} debaterB {Dibattente B} other {{role}}})",
+        "sessionModeChanged": "{previous, select, lobby {Sala d'attesa} operate {Operativo} other {{previous}}} -> {next, select, lobby {Sala d'attesa} operate {Operativo} other {{next}}}",
+        "edgeRole": {
+          "supports": "Sostiene",
+          "rebuts": "Confuta",
+          "qualifies": "Qualifica",
+          "bridges-from": "Ponte da",
+          "bridges-to": "Ponte verso",
+          "defines": "Definisce",
+          "contradicts": "Contraddice"
+        },
+        "choice": {
+          "agree": "Concorda",
+          "dispute": "Contesta"
+        },
+        "entityKind": {
+          "node": "Nodo",
+          "edge": "Arco",
+          "annotation": "Annotazione"
+        },
+        "facet": {
+          "classification": "Classificazione",
+          "substance": "Sostanza",
+          "wording": "Formulazione",
+          "shape": "Forma"
+        }
+      }
+    },
+    "historyFilter": {
+      "regionAriaLabel": "Filtri della cronologia delle modifiche",
+      "kindGroupAriaLabel": "Filtra per tipo di evento",
+      "actorGroupAriaLabel": "Filtra per attore",
+      "targetToggleLabel": "Solo l'entità selezionata",
+      "targetDisabledHint": "Seleziona un enunciato o un collegamento sul grafo per filtrare la cronologia in base a esso",
+      "clearLabel": "Azzera i filtri",
+      "filteredEmpty": "Nessun evento corrisponde al filtro attuale"
+    },
+    "captureTextInput": {
+      "label": "Formulazione dell'enunciato",
+      "placeholder": "Digita qui la formulazione dell'enunciato…",
+      "ariaLabel": "Componi la formulazione di un nuovo enunciato da proporre al dibattito",
+      "helper": "{used}/{max} caratteri"
+    },
+    "classificationPalette": {
+      "ariaLabel": "Classificazione dell'enunciato — scegli un tipo per il nuovo enunciato",
+      "legend": "Tipo di enunciato",
+      "kindButtonAriaLabel": "{label} ({key})",
+      "shortcutHint": "Oppure premi F / P / V / N / D",
+      "unsetAria": "Azzera la classificazione"
+    },
+    "captureTargetChip": {
+      "empty": "Ancora nessun bersaglio",
+      "suggested": "Bersaglio: {label}",
+      "overrideMarkerAria": "Forzatura (bersaglio impostato manualmente)",
+      "ariaLabel": "Bersaglio dell'arco — suggerito automaticamente dal nodo selezionato più di recente",
+      "clearAria": "Azzera il bersaglio",
+      "clearTitle": "Azzera il bersaglio impostato (Esc)",
+      "directionAriaLabel": "Direzione dell'arco — il nuovo enunciato punta a quello esistente, o ne è puntato?",
+      "directionTargets": "punta a",
+      "directionTargetedBy": "è puntato da"
+    },
+    "edgeRolePalette": {
+      "ariaLabel": "Ruolo dell'arco — scegli come il nuovo enunciato si collega al bersaglio",
+      "legend": "Ruolo dell'arco",
+      "roleButtonAriaLabel": "{label} ({key})",
+      "shortcutHint": "Oppure premi S / R / Q / B / G / E / X",
+      "unsetAria": "Azzera il ruolo dell'arco",
+      "hiddenHelp": "Scegli prima un bersaglio per scegliere un ruolo dell'arco."
+    },
+    "drawEdgePicker": {
+      "header": "Ruolo dell'arco",
+      "errorPrefix": "Impossibile tracciare l'arco: {message}",
+      "timeoutError": "La richiesta è scaduta. Controlla la connessione e riprova."
+    },
+    "proposeAction": {
+      "label": "Proponi",
+      "inFlightLabel": "Proposta in corso…",
+      "ariaLabel": "Proponi la cattura in corso come proposta sul grafo",
+      "validationError": "Impossibile proporre: {reason}",
+      "wireError": "Proposta non riuscita: {message} ({code})",
+      "timeoutError": "La richiesta di proposta è scaduta. Controlla la connessione e riprova.",
+      "reason": {
+        "textEmpty": "digita prima la formulazione",
+        "classificationMissing": "scegli una classificazione (F / P / V / N / D)",
+        "targetWithoutRole": "scegli un ruolo dell'arco (S / R / Q / B / G / E / X) per il bersaglio impostato — oppure premi Esc per rimuoverlo",
+        "roleWithoutTarget": "è selezionato un ruolo dell'arco ma non un bersaglio — clicca un nodo o premi Esc per azzerare il ruolo",
+        "notConnected": "la sessione non è connessa — riconnessione in corso…",
+        "sessionMissing": "nessuna sessione caricata"
+      }
+    },
+    "proposalList": {
+      "emptyState": "Nessuna proposta in sospeso",
+      "paneAriaLabel": "Elenco delle proposte in sospeso",
+      "rowAriaLabel": "{kind} di {author}, {ago}",
+      "systemAuthor": "Sistema"
+    },
+    "commitButton": {
+      "label": "Consolida",
+      "inFlightLabel": "Consolidamento in corso…",
+      "ariaLabel": "Consolida questa proposta (tutti i partecipanti devono essere d'accordo)",
+      "wireError": "Consolidamento non riuscito: {message} ({code})",
+      "timeoutError": "La richiesta di consolidamento è scaduta. Controlla la connessione e riprova.",
+      "gateTooltip": "Impossibile consolidare ora: {reason}",
+      "errorRoleLabel": "Errore di consolidamento",
+      "reason": "{reason, select, sessionNotConnected {la sessione non è connessa — riconnessione in corso…} proposalMetaDisagreement {questa proposta è contrassegnata come meta-disaccordo; risolvilo prima di consolidare} noCurrentParticipants {nessun partecipante è ancora entrato nella sessione} participantsNotVoted {uno o più partecipanti non hanno votato su ogni aspetto} participantsDisagree {uno o più partecipanti non sono d'accordo su ogni aspetto} structuralSubKindNotSupported {questo tipo di proposta non è ancora supportato per il consolidamento} other {sconosciuto}}"
+    },
+    "snapshotAction": {
+      "label": "Istantanea",
+      "ariaLabel": "Cattura l'istantanea della posizione attuale nel registro eventi",
+      "shortcutHint": "Cmd/Ctrl+S"
+    },
+    "endSessionAction": {
+      "label": "Termina sessione",
+      "ariaLabel": "Termina questa sessione"
+    },
+    "endSessionConfirm": {
+      "title": "Terminare questa sessione?",
+      "body": "Terminare la sessione interrompe il dibattito dal vivo per tutti. L'azione non può essere annullata.",
+      "confirmLabel": "Termina sessione",
+      "inFlightLabel": "Conclusione in corso…",
+      "cancelLabel": "Annulla",
+      "errors": {
+        "alreadyEnded": "Questa sessione è già conclusa.",
+        "generic": "Impossibile terminare la sessione — riprova."
+      }
+    },
+    "restartSessionAction": {
+      "label": "Riavvia sessione",
+      "ariaLabel": "Riavvia questa sessione"
+    },
+    "replayLinkAction": {
+      "label": "Replay",
+      "ariaLabel": "Apri il replay di questa sessione in una nuova scheda"
+    },
+    "restartSessionConfirm": {
+      "title": "Riavviare questa sessione?",
+      "body": "Il riavvio riapre il dibattito per tutti e riporta la sessione dal vivo.",
+      "confirmLabel": "Riavvia sessione",
+      "inFlightLabel": "Riavvio in corso…",
+      "cancelLabel": "Annulla",
+      "errors": {
+        "notEnded": "Questa sessione non è attualmente conclusa.",
+        "generic": "Impossibile riavviare la sessione — riprova."
+      }
+    },
+    "globalKeymap": {
+      "escLabel": "Esci dalla modalità / azzera il bersaglio",
+      "helpLabel": "Mostra le scorciatoie da tastiera"
+    },
+    "keymapHelp": {
+      "title": "Scorciatoie da tastiera",
+      "closeLabel": "Chiudi",
+      "comingSoon": "prossimamente",
+      "category": {
+        "kind": "Tipi di affermazione",
+        "edgeRole": "Ruoli degli archi",
+        "metaMoveKind": "Tipi di meta-mossa",
+        "action": "Azioni",
+        "navigation": "Navigazione",
+        "mode": "Modalità"
+      }
+    },
+    "snapshotLabelInput": {
+      "title": "Cattura l'istantanea della posizione attuale",
+      "fieldLabel": "Etichetta dell'istantanea",
+      "placeholder": "es. Chiusura segmento 1",
+      "helper": "{used}/{max} caratteri",
+      "submitLabel": "Salva istantanea",
+      "inFlightLabel": "Salvataggio in corso…",
+      "cancelLabel": "Annulla",
+      "errors": {
+        "moderatorOnly": "Solo il moderatore può nominare un'istantanea.",
+        "sequenceMismatch": "La sessione è andata avanti — riprova.",
+        "timeout": "La richiesta di istantanea è scaduta. Controlla la connessione e riprova.",
+        "unknown": "Impossibile salvare l'istantanea — riprova."
+      }
+    },
+    "snapshotMarker": {
+      "stripAriaLabel": "Marcatori delle istantanee",
+      "header": "Istantanee ({n, number})",
+      "overflowLabel": "{n, plural, one {# altra istantanea} other {# altre istantanee}}"
+    },
+    "markMetaDisagreementButton": {
+      "label": "Contrassegna meta-disaccordo",
+      "inFlightLabel": "Contrassegno in corso…",
+      "ariaLabel": "Contrassegna questa proposta come meta-disaccordo (disaccordo irriducibile; la metodologia va esaurita)",
+      "wireError": "Contrassegno non riuscito: {message} ({code})",
+      "timeoutError": "La richiesta di contrassegno è scaduta. Controlla la connessione e riprova.",
+      "errorRoleLabel": "Errore di contrassegno meta-disaccordo"
+    },
+    "withdrawProposalButton": {
+      "label": "Ritira",
+      "inFlightLabel": "Ritiro in corso…",
+      "ariaLabel": "Ritira questa proposta (solo il proponente originale può ritirarla)",
+      "wireError": "Ritiro non riuscito: {message} ({code})",
+      "timeoutError": "La richiesta di ritiro è scaduta. Controlla la connessione e riprova.",
+      "errorRoleLabel": "Errore di ritiro"
+    },
+    "axiomMarkAction": {
+      "submenu": {
+        "header": "Contrassegna come assioma per…",
+        "empty": "Nessun dibattente è ancora entrato",
+        "participantLabel": "{participantName}"
+      },
+      "errorBanner": {
+        "timeout": "La richiesta di contrassegno è scaduta — riprova",
+        "unknown": "Impossibile contrassegnare l'assioma — riprova",
+        "notSelf": "I contrassegni di assioma sono personali — il dibattente deve proporlo dal proprio tablet"
+      }
+    },
+    "classifyNodeAction": {
+      "paletteAriaLabel": "Classifica questo enunciato — scegli un tipo",
+      "paletteLegend": "Scegli una classificazione",
+      "kindButtonAriaLabel": "{label}",
+      "errorBanner": {
+        "timeout": "La richiesta di classificazione è scaduta — riprova",
+        "unknown": "Impossibile proporre la classificazione — riprova",
+        "errorRoleLabel": "Errore di classificazione"
+      }
+    },
+    "setNodeSubstanceAction": {
+      "affordanceAriaLabel": "Imposta la sostanza — questa affermazione vale?",
+      "affordanceLegend": "Scegli un valore di sostanza",
+      "valueButton": {
+        "agreed": "Vale",
+        "disputed": "Non vale"
+      },
+      "valueButtonAriaLabel": "{label}",
+      "errorBanner": {
+        "timeout": "La richiesta di impostazione della sostanza è scaduta — riprova",
+        "unknown": "Impossibile proporre la sostanza — riprova",
+        "errorRoleLabel": "Errore di sostanza"
+      }
+    },
+    "annotateAction": {
+      "submenu": {
+        "header": "Aggiungi annotazione",
+        "placeholder": "Digita il contenuto dell'annotazione…",
+        "inputAriaLabel": "Contenuto dell'annotazione",
+        "submit": "Invia",
+        "submitInFlight": "Invio in corso…",
+        "kindLegend": "Tipo"
+      },
+      "errorBanner": {
+        "timeout": "La richiesta di annotazione è scaduta — riprova",
+        "unknown": "Impossibile proporre l'annotazione — riprova",
+        "contentEmpty": "Il contenuto dell'annotazione non può essere vuoto",
+        "contentTooLong": "Il contenuto dell'annotazione supera il limite di {max} caratteri",
+        "targetEntityNotFound": "Impossibile trovare l'entità bersaglio — potrebbe essere stata rimossa",
+        "illegalStateTransition": "L'entità bersaglio non è più visibile e non può essere annotata"
+      }
+    },
+    "editWordingAction": {
+      "submenu": {
+        "header": "Modifica la formulazione",
+        "wordingLabel": "Nuova formulazione",
+        "editKindLegend": "Tipo di modifica",
+        "reword": {
+          "label": "Riformula",
+          "description": "Stesso enunciato, formulazione più chiara — conserva il nodo."
+        },
+        "restructure": {
+          "label": "Ristruttura",
+          "description": "Enunciato significativamente diverso — sostituisce l'originale."
+        },
+        "submitLabel": "Proponi la modifica",
+        "inFlightLabel": "Proposta della modifica in corso…"
+      },
+      "errorBanner": {
+        "timeout": "La richiesta di modifica è scaduta — riprova",
+        "unknown": "Impossibile proporre la modifica — riprova",
+        "targetNotFound": "Il nodo bersaglio non esiste più — potrebbe essere stato sostituito",
+        "illegalStateTransition": "Impossibile modificare ora questa formulazione — un'altra modifica / scomposizione / divisione potrebbe essere in sospeso"
+      }
+    },
+    "decompose": {
+      "exit": {
+        "ariaLabel": "Esci dalla modalità scomposizione",
+        "tooltip": "Annulla la scomposizione (Esc)"
+      },
+      "banner": {
+        "targetWording": "Scomposizione di {nodeWording}"
+      },
+      "components": {
+        "rowLabel": "Componente {index}",
+        "textPlaceholder": "Formulazione del componente…",
+        "classificationLegend": "Tipo del componente",
+        "addRow": "Aggiungi componente",
+        "removeRowAria": "Rimuovi il componente {index}"
+      },
+      "propose": {
+        "label": "Proponi la scomposizione",
+        "inFlightLabel": "Proposta della scomposizione in corso…",
+        "ariaLabel": "Proponi la scomposizione catturata come proposta sul grafo",
+        "validationError": "Impossibile proporre la scomposizione: {reason}",
+        "wireError": "Proposta di scomposizione non riuscita: {message} ({code})",
+        "timeoutError": "La richiesta di proposta di scomposizione è scaduta. Controlla la connessione e riprova.",
+        "reason": {
+          "sessionMissing": "nessuna sessione caricata",
+          "notConnected": "la sessione non è connessa — riconnessione in corso…",
+          "targetMissing": "nessun nodo padre selezionato per la scomposizione",
+          "componentsInvalid": "ogni componente necessita di una formulazione e di una classificazione (2–10 righe)"
+        }
+      }
+    },
+    "interpretiveSplit": {
+      "exit": {
+        "ariaLabel": "Esci dalla modalità divisione interpretativa",
+        "tooltip": "Annulla la divisione interpretativa (Esc)"
+      },
+      "banner": {
+        "targetWording": "Divisione di {nodeWording}"
+      },
+      "readings": {
+        "rowLabel": "Lettura {index}",
+        "textPlaceholder": "Formulazione della lettura…",
+        "classificationLegend": "Tipo della lettura",
+        "addRow": "Aggiungi lettura",
+        "removeRowAria": "Rimuovi la lettura {index}"
+      },
+      "propose": {
+        "label": "Proponi la divisione interpretativa",
+        "inFlightLabel": "Proposta della divisione interpretativa in corso…",
+        "ariaLabel": "Proponi la divisione interpretativa catturata come proposta sul grafo",
+        "validationError": "Impossibile proporre la divisione interpretativa: {reason}",
+        "wireError": "Proposta di divisione interpretativa non riuscita: {message} ({code})",
+        "timeoutError": "La richiesta di proposta di divisione interpretativa è scaduta. Controlla la connessione e riprova.",
+        "reason": {
+          "sessionMissing": "nessuna sessione caricata",
+          "notConnected": "la sessione non è connessa — riconnessione in corso…",
+          "targetMissing": "nessun nodo padre selezionato per la divisione interpretativa",
+          "readingsInvalid": "ogni lettura necessita di una formulazione e di una classificazione (2–10 righe)"
+        }
+      }
+    },
+    "operationalization": {
+      "exit": {
+        "ariaLabel": "Esci dalla modalità operazionalizzazione",
+        "tooltip": "Esci dalla modalità operazionalizzazione (Esc)"
+      },
+      "banner": {
+        "targetWording": "Operazionalizzazione: {nodeWording}"
+      },
+      "prompt": {
+        "question": "Quale prova ti farebbe cambiare idea su questo?",
+        "guidance": "Una prova empirica instrada verso la riclassificazione; un valore o principio diverso instrada verso la riclassificazione; la verità per significato instrada verso la riclassificazione; «nulla potrebbe farmi cambiare idea» instrada verso il contrassegno di assioma; condizioni di ritrattazione specifiche instradano verso la cattura di un revocatore."
+      },
+      "answer": {
+        "placeholder": "Digita la risposta verbale del partecipante…"
+      },
+      "action": {
+        "route-axiom-mark": "Contrassegna come assioma",
+        "route-defeater": "Cattura come revocatore",
+        "route-reclassify": "Riclassifica",
+        "route-decompose": "Scomponi",
+        "route-no-signal": "Ancora nessun segnale"
+      }
+    },
+    "warrantElicitation": {
+      "exit": {
+        "ariaLabel": "Esci dalla modalità elicitazione della garanzia",
+        "tooltip": "Esci dalla modalità elicitazione della garanzia (Esc)"
+      },
+      "banner": {
+        "targetWording": "Elicitazione della garanzia per: {nodeWording}"
+      },
+      "prompt": {
+        "question": "Qual è il ponte inespresso da «{nodeWording}» alla tua conclusione?",
+        "questionGeneric": "Qual è il ponte inespresso dal bersaglio alla tua conclusione?",
+        "guidance": "Il ponte articolato diventa un nuovo nodo con archi ponte-da e ponte-verso che collegano i dati e l'affermazione — spesso il disaccordo reale, una volta emerso."
+      },
+      "answer": {
+        "placeholder": "Digita il ponte articolato del partecipante…"
+      },
+      "action": {
+        "route-create-warrant-node": "Crea nodo di garanzia",
+        "route-decompose-claim": "Scomponi l'affermazione",
+        "route-defer": "Rimanda — nessun ponte chiaro"
+      }
+    },
+    "captureDefeater": {
+      "exit": {
+        "ariaLabel": "Esci dalla modalità cattura revocatore",
+        "tooltip": "Esci dalla modalità cattura revocatore (Esc)"
+      },
+      "banner": {
+        "targetWording": "Confutazione di {nodeWording}"
+      },
+      "capturePane": {
+        "placeholder": "Digita la condizione di ritrattazione che confuta questo enunciato…",
+        "ariaLabel": "Formulazione del revocatore — cosa confuterebbe l'enunciato selezionato?"
+      },
+      "propose": {
+        "label": "Cattura il revocatore",
+        "inFlightLabel": "Cattura del revocatore in corso…"
+      }
+    },
+    "metaMove": {
+      "exit": {
+        "ariaLabel": "Esci dalla modalità meta-mossa",
+        "tooltip": "Esci dalla modalità meta-mossa (Esc)"
+      }
+    },
+    "metaMoveKindSelector": {
+      "ariaLabel": "Tipo di meta-mossa — scegli riformulazione / cambio di ambito / posizione",
+      "legend": "Tipo di meta-mossa",
+      "kindButtonAriaLabel": "{label} (scorciatoia: {key})",
+      "shortcutHint": "Oppure premi M / C / T"
+    },
+    "metaMoveAction": {
+      "label": "Proponi meta-mossa",
+      "inFlightLabel": "Proposta della meta-mossa in corso…",
+      "ariaLabel": "Proponi una meta-mossa (riformulazione / cambio di ambito / posizione) sul bersaglio selezionato",
+      "validationError": "Impossibile proporre: {reason}",
+      "wireError": "Proposta della meta-mossa non riuscita: {message} ({code})",
+      "timeoutError": "La richiesta di proposta della meta-mossa è scaduta. Controlla la connessione e riprova.",
+      "unknownError": "Impossibile proporre la meta-mossa — riprova ({message})",
+      "reason": {
+        "sessionMissing": "nessuna sessione caricata",
+        "notConnected": "la sessione non è connessa — riconnessione in corso…",
+        "contentMissing": "digita prima il contenuto della meta-mossa",
+        "targetMissing": "scegli un nodo o un arco bersaglio — cliccane uno per impostarlo",
+        "targetKindInvalid": "le meta-mosse hanno per bersaglio nodi o archi — azzera il bersaglio dell'annotazione e scegli un nodo o un arco",
+        "kindMissing": "scegli un tipo di meta-mossa (riformulazione / cambio di ambito / posizione)"
+      }
+    },
+    "rebutEdgePreCommit": {
+      "hint": "Pre-impegna la ritrattazione: concordare qui registra che, se questa condizione vale, confuterebbe il bersaglio.",
+      "valueButton": {
+        "agreed": "Pre-impegna come concordato",
+        "disputed": "Contrassegna come conteso"
+      },
+      "valueButtonAriaLabel": "Sostanza {label} per questo arco di confutazione"
+    },
+    "proposalFilter": {
+      "textPlaceholder": "Filtra le proposte…",
+      "textAriaLabel": "Filtra le proposte in sospeso per testo",
+      "clearTextAriaLabel": "Azzera il testo del filtro",
+      "stateChipLabel": "{state, select, all {Tutte} ready {Pronte per il consolidamento} disputed {Contese} other {Sconosciuto}}",
+      "noMatches": "Nessuna proposta corrisponde al filtro"
+    },
+    "modeBanner": {
+      "idle": {
+        "label": "Inattivo",
+        "description": "In attesa della prossima mossa del moderatore."
+      },
+      "capture-statement": {
+        "label": "Cattura enunciato",
+        "description": "Componi un nuovo enunciato e classificalo prima di proporlo."
+      },
+      "decompose": {
+        "label": "Scomponi",
+        "description": "Scomponi l'enunciato selezionato nelle sue affermazioni componenti."
+      },
+      "interpretive-split": {
+        "label": "Divisione interpretativa",
+        "description": "Fai emergere più letture dell'enunciato selezionato quando la formulazione ne ammette più di una."
+      },
+      "capture-defeater": {
+        "label": "Cattura revocatore",
+        "description": "Registra una confutazione contro l'enunciato selezionato."
+      },
+      "operationalization": {
+        "label": "Operazionalizzazione",
+        "description": "Rendi verificabile un enunciato conteso nominandone le condizioni."
+      },
+      "warrant-elicitation": {
+        "label": "Elicitazione della garanzia",
+        "description": "Fai emergere la garanzia che autorizza l'inferenza dai dati all'affermazione."
+      },
+      "meta-move": {
+        "label": "Meta-mossa",
+        "description": "Cattura una riformulazione, un cambio di ambito o una posizione sulla discussione stessa."
+      },
+      "axiom-mark": {
+        "label": "Contrassegno di assioma",
+        "description": "Contrassegna un enunciato come posizione di fondo da cui il partecipante non si ritirerà."
+      }
+    },
+    "diagnostic": {
+      "isOughtPrompt": {
+        "ariaLabel": "Controllo diagnostico essere-dover essere",
+        "question": "Questa formulazione contesa porta con sé un'affermazione di dover essere da separare da ciò che è?",
+        "guidance": "Se sì, instrada verso la scomposizione dell'affermazione normativa. Se no, prosegui elicitando la garanzia che collega i dati all'affermazione.",
+        "action": {
+          "decompose": "Suggerito ora: scomponi l'affermazione normativa",
+          "warrant": "Suggerito ora: elicita la garanzia"
+        }
+      },
+      "disputationTest": {
+        "label": "Test di disputazione",
+        "chipAriaLabel": "Esito del test di disputazione: {outcome}",
+        "outcome": {
+          "data": "Dati",
+          "claim": "Affermazione",
+          "unsettled": "Irrisolto"
+        }
+      },
+      "suggestions": {
+        "panelHeader": "Suggerimenti metodologici",
+        "panelAriaLabel": "Suggerimenti metodologici per {kind}",
+        "empty": "Nessuna diagnostica attiva",
+        "move": {
+          "break-edge": "Spezza un arco di sostegno",
+          "decompose": "Scomponi un nodo",
+          "axiom-mark": "Contrassegna un nodo come assioma",
+          "amend": "Emenda un nodo",
+          "axiom-mark-both": "Entrambe le parti contrassegnano l'assioma",
+          "prompt-for-support": "Sollecita il sostegno",
+          "mark-conceded": "Contrassegna come concesso",
+          "review-configuration": "Rivedi la configurazione",
+          "repair-configuration": "Ripara la configurazione",
+          "leave-as-intentional": "Lascia come intenzionale"
+        },
+        "chooser": {
+          "header": "Scegli un nodo",
+          "headerEdge": "Scegli un arco di sostegno da spezzare",
+          "cancel": "Annulla"
+        }
+      },
+      "flags": {
+        "header": "Segnalazioni diagnostiche",
+        "severity": {
+          "blocking": "Bloccante",
+          "advisory": "Consultiva"
+        },
+        "countAria": "{count, plural, one {# diagnostica attiva} other {# diagnostiche attive}}",
+        "focusAria": "Metti a fuoco la tela su {title}"
+      },
+      "banner": {
+        "message": "{count, plural, one {# diagnostica bloccante deve essere risolta} other {# diagnostiche bloccanti devono essere risolte}}",
+        "reviewAria": "Rivedi la diagnostica bloccante {title}"
+      }
+    },
+    "contextMenu": {
+      "node": {
+        "proposeVote": "Proponi voto",
+        "proposeDecompose": "Proponi scomposizione",
+        "proposeInterpretiveSplit": "Proponi divisione interpretativa",
+        "proposeEditWording": "Modifica la formulazione",
+        "runOperationalization": "Esegui il test di operazionalizzazione",
+        "runWarrantElicitation": "Elicita la garanzia",
+        "captureDefeater": "Cattura revocatore",
+        "proposeMetaDisagreement": "Proponi meta-disaccordo",
+        "annotate": "Annota",
+        "axiomMark": "Contrassegna come assioma"
+      },
+      "edge": {
+        "proposeVote": "Proponi voto",
+        "proposeMetaDisagreement": "Proponi meta-disaccordo",
+        "annotate": "Annota"
+      },
+      "pane": {
+        "createStatement": "Crea nuovo enunciato"
+      },
+      "annotation": {
+        "annotate": "Annota questa annotazione",
+        "metaDisagree": "Dissenti da questa annotazione"
+      }
+    },
+    "annotation": {
+      "disputedAriaSuffix": "(conteso)"
+    },
+    "hoverPopover": {
+      "edgeEndpointsReference": "{sourceId} ({sourceKind, select, annotation {annotazione} node {nodo} other {?}}) -> {targetId} ({targetKind, select, annotation {annotazione} node {nodo} other {?}})"
+    },
+    "graph": {
+      "tidyUp": {
+        "label": "Riordina",
+        "ariaLabel": "Ridisponi il grafo in una nuova disposizione",
+        "tooltip": "Ricalcola da zero la posizione di ogni nodo — utile quando la tela appare disordinata."
+      }
+    }
+  },
+  "participant": {
+    "placeholder": {
+      "title": "Superficie del partecipante",
+      "body": "Caricamento…"
+    },
+    "identity": {
+      "signedInAs": "Hai effettuato l'accesso come {name}"
+    },
+    "notAuthenticated": {
+      "body": "Sembra che tu abbia effettuato la disconnessione. Aggiorna la pagina per accedere di nuovo."
+    },
+    "chrome": {
+      "productLabel": "A Conversa — Partecipante"
+    },
+    "statusIndicator": {
+      "idle": "Non connesso",
+      "connecting": "Connessione in corso…",
+      "open": "Dal vivo",
+      "reconnecting": "Riconnessione in corso…",
+      "closed": "Disconnesso"
+    },
+    "replayLink": {
+      "label": "Replay",
+      "ariaLabel": "Apri il replay di questa sessione in una nuova scheda"
+    },
+    "inviteAcceptance": {
+      "title": "Partecipa a questo dibattito",
+      "hint": "Stai entrando in questo dibattito come {role} con il nome {name}",
+      "joinButton": "Partecipa a questo dibattito",
+      "joining": "Ingresso in corso…",
+      "goToLobby": "Vai alla sala d'attesa",
+      "roleLabels": {
+        "debaterA": "Dibattente A",
+        "debaterB": "Dibattente B"
+      },
+      "errors": {
+        "invalidUrl": "Questo link di invito non è valido. Chiedi al moderatore un nuovo link.",
+        "notFound": "Impossibile trovare questa sessione — controlla il link di invito con il moderatore.",
+        "sessionAlreadyEnded": "Questo dibattito è già concluso.",
+        "notAModerator": "Sei il moderatore della sessione; non puoi essere anche un dibattente. Accedi con un altro utente per partecipare come dibattente.",
+        "roleAlreadyFilled": "Questo posto è appena stato occupato. Prova ad aggiornare o contatta il moderatore.",
+        "userAlreadyJoined": "Sei già in questa sessione.",
+        "generic": "Impossibile partecipare alla sessione. Riprova.",
+        "network": "Impossibile raggiungere il server. Riprova."
+      }
+    },
+    "lobby": {
+      "title": "Sala d'attesa",
+      "topicLabel": "In discussione:",
+      "participantsHeading": "Partecipanti",
+      "waitingForDebater": "In attesa che {role} entri…",
+      "bothDebatersPresent": "Entrambi i dibattenti sono qui — in attesa che il moderatore avvii il dibattito.",
+      "emptyState": "Sei il primo ad arrivare.",
+      "roleBadges": {
+        "moderator": "Moderatore",
+        "debaterA": "Dibattente A",
+        "debaterB": "Dibattente B"
+      },
+      "errors": {
+        "sessionFetchFailed": "Impossibile caricare i dettagli della sessione.",
+        "participantsFetchFailed": "Impossibile caricare l'elenco dei partecipanti.",
+        "retry": "Riprova"
+      }
+    },
+    "detailPanel": {
+      "emptyState": "Tocca un nodo o un arco per vederne i dettagli.",
+      "staleEntity": "Questo elemento non è più presente.",
+      "identity": {
+        "node": "Nodo",
+        "edge": "Arco",
+        "annotation": "Annotazione"
+      },
+      "sectionTitle": {
+        "facets": "Aspetti",
+        "axiomMarks": "Roccia di fondo per",
+        "annotations": "Annotazioni",
+        "diagnostics": "Diagnostiche attive",
+        "ownVote": "Il tuo voto",
+        "otherVotes": "Altri partecipanti",
+        "vote": "Esprimi il tuo voto",
+        "markAxiom": "I miei assiomi"
+      },
+      "annotation": {
+        "sectionTitle": {
+          "content": "Contenuto",
+          "author": "Autore",
+          "target": "In annotazione a",
+          "contradicts": "Contraddetto da"
+        },
+        "unknownTarget": "Bersaglio sconosciuto"
+      },
+      "facetRow": {
+        "awaitingProposal": "In attesa di una proposta",
+        "youVoted": {
+          "agree": "Hai votato: Concorda",
+          "dispute": "Hai votato: Contesta"
+        }
+      }
+    },
+    "voteButton": {
+      "agreeLabel": "Concorda",
+      "disputeLabel": "Contesta",
+      "withdrawLabel": "Ritira",
+      "inFlightLabel": "Invio in corso…",
+      "ariaLabel": "{choice, select, agree {Concorda con questa proposta} dispute {Contesta questa proposta} withdraw {Ritira il tuo accordo precedente} other {Vota}}",
+      "changeAriaLabel": "{choice, select, agree {Cambia il tuo voto in Concorda} dispute {Cambia il tuo voto in Contesta} other {Cambia il tuo voto}}",
+      "wireError": "Voto non riuscito: {message} ({code})",
+      "timeoutError": "La richiesta di voto è scaduta. Controlla la connessione e riprova.",
+      "errorRoleLabel": "Errore di voto",
+      "noPendingProposal": "Nessuna proposta in sospeso su questo aspetto."
+    },
+    "axiomMarkButton": {
+      "label": "Contrassegna come mio assioma",
+      "inFlightLabel": "Contrassegno in corso…",
+      "ariaLabel": "Contrassegna questo enunciato come uno dei miei assiomi (roccia di fondo per me)",
+      "wireError": "Contrassegno di assioma non riuscito: {message} ({code})",
+      "timeoutError": "La richiesta di contrassegno di assioma è scaduta. Controlla la connessione e riprova.",
+      "errorRoleLabel": "Errore di contrassegno di assioma"
+    },
+    "withdrawAgreementButton": {
+      "label": "Ritira l'accordo",
+      "confirmLabel": "Conferma il ritiro",
+      "inFlightLabel": "Ritiro in corso…",
+      "ariaLabel": "Ritira il tuo accordo precedente su questo aspetto",
+      "ariaLabelConfirm": "Tocca di nuovo per confermare il ritiro del tuo accordo",
+      "wireError": "Ritiro non riuscito: {message} ({code})",
+      "timeoutError": "La richiesta di ritiro è scaduta. Controlla la connessione e riprova.",
+      "errorRoleLabel": "Errore di ritiro"
+    },
+    "withdrawProposalButton": {
+      "label": "Ritira",
+      "inFlightLabel": "Ritiro in corso…",
+      "ariaLabel": "Ritira questa proposta (solo il proponente originale può ritirarla)",
+      "wireError": "Ritiro non riuscito: {message} ({code})",
+      "timeoutError": "La richiesta di ritiro è scaduta. Controlla la connessione e riprova.",
+      "errorRoleLabel": "Errore di ritiro"
+    },
+    "proposalsTab": {
+      "graphLabel": "Grafo",
+      "proposalsLabel": "Proposte",
+      "myAgreementsLabel": "I miei accordi",
+      "historyLabel": "Cronologia"
+    },
+    "changeHistory": {
+      "paneAriaLabel": "Elenco della cronologia delle modifiche",
+      "systemActor": "Sistema",
+      "loading": "Caricamento della cronologia delle modifiche…",
+      "error": "Impossibile caricare la cronologia delle modifiche.",
+      "retry": "Riprova",
+      "emptyState": "Ancora nessun evento",
+      "kind": {
+        "session-created": "Sessione creata",
+        "session-ended": "Sessione conclusa",
+        "participant-joined": "Partecipante entrato",
+        "participant-left": "Partecipante uscito",
+        "node-created": "Enunciato creato",
+        "edge-created": "Collegamento creato",
+        "annotation-created": "Annotazione creata",
+        "entity-included": "Entità inclusa",
+        "proposal": "Proposta",
+        "vote": "Voto",
+        "commit": "Consolidamento",
+        "meta-disagreement-marked": "Meta-disaccordo contrassegnato",
+        "snapshot-created": "Istantanea creata",
+        "entity-removed": "Entità rimossa",
+        "session-mode-changed": "Modalità della sessione cambiata",
+        "withdraw-agreement": "Accordo ritirato",
+        "proposal-withdrawn": "Proposta ritirata"
+      }
+    },
+    "historyFilter": {
+      "regionAriaLabel": "Filtri della cronologia delle modifiche",
+      "kindGroupAriaLabel": "Filtra per tipo di evento",
+      "actorGroupAriaLabel": "Filtra per attore",
+      "clearLabel": "Azzera i filtri",
+      "filteredEmpty": "Nessun evento corrisponde al filtro attuale"
+    },
+    "pendingProposalsPane": {
+      "emptyState": "Nessuna proposta in sospeso",
+      "systemAuthor": "Sistema",
+      "paneAriaLabel": "Proposte in sospeso",
+      "rowBodyAriaLabel": "Dettagli della proposta"
+    },
+    "myAgreementsPane": {
+      "emptyState": "Non hai ancora concordato alcun aspetto.",
+      "paneAriaLabel": "I miei accordi"
+    },
+    "diagnostics": {
+      "header": "Diagnostiche attive",
+      "empty": "Al momento non ci sono problemi strutturali aperti.",
+      "toggleLabel": "Diagnostiche",
+      "toggleAria": "{count, plural, =0 {Nessuna diagnostica attiva} one {# diagnostica attiva} other {# diagnostiche attive}}",
+      "countAria": "{count, plural, one {# diagnostica attiva} other {# diagnostiche attive}}",
+      "severity": {
+        "blocking": "Bloccante",
+        "advisory": "Consultiva"
+      },
+      "focusAria": "Metti a fuoco il grafo su {title}"
+    }
+  },
+  "audience": {
+    "placeholder": {
+      "title": "Superficie del pubblico",
+      "body": "Caricamento…"
+    },
+    "privateSession": {
+      "title": "Sessione non disponibile",
+      "body": "Questa sessione non è disponibile per i visitatori anonimi. Se hai un account che può visualizzarla, accedi per riprovare."
+    },
+    "segmentMarker": {
+      "prefix": "Segmento attuale"
+    },
+    "replayLink": {
+      "label": "Replay",
+      "ariaLabel": "Apri il replay di questa sessione in una nuova scheda"
+    },
+    "goLiveLink": {
+      "label": "Vai dal vivo",
+      "ariaLabel": "Torna alla sessione dal vivo"
+    },
+    "replay": {
+      "loading": "Caricamento del replay…",
+      "unavailableTitle": "Replay non disponibile",
+      "unavailableBody": "Impossibile caricare questo replay. Riprova.",
+      "retry": "Riprova",
+      "playback": {
+        "regionAriaLabel": "Controlli di riproduzione del replay",
+        "play": "Riproduci",
+        "pause": "Pausa",
+        "stepBack": "Indietro di un passo",
+        "stepForward": "Avanti di un passo",
+        "prevChapter": "Capitolo precedente",
+        "nextChapter": "Capitolo successivo",
+        "positionStatus": "Posizione {position, number} di {head, number}",
+        "seekAriaLabel": "Vai a una posizione dell'evento",
+        "speedAriaLabel": "Velocità di riproduzione",
+        "speedOption": "{speed, number}×"
+      }
+    }
+  },
+  "testMode": {
+    "placeholder": {
+      "title": "Modalità di test",
+      "body": "Caricamento…"
+    },
+    "loadSession": {
+      "regionAriaLabel": "Registro eventi della sessione",
+      "loading": "Caricamento del registro della sessione…",
+      "notFound": "Sessione non trovata o non visibile.",
+      "error": "Impossibile caricare il registro della sessione.",
+      "retry": "Riprova",
+      "empty": "Questa sessione non ha ancora eventi.",
+      "eventCount": "{count, plural, one {# evento} other {# eventi}}"
+    },
+    "scrubber": {
+      "regionAriaLabel": "Cursore di replay della sessione",
+      "graphAriaLabel": "Grafo proiettato alla posizione attuale",
+      "previous": "Evento precedente",
+      "next": "Evento successivo",
+      "rangeAriaLabel": "Scorri a una posizione dell'evento",
+      "positionStatus": "Posizione {position, number} di {head, number}",
+      "snapshotsAriaLabel": "Salta a un'istantanea",
+      "snapshotsHeading": "Istantanee"
+    },
+    "inspector": {
+      "regionAriaLabel": "Ispettore degli eventi",
+      "heading": "Evento",
+      "sequenceLabel": "Sequenza",
+      "kindLabel": "Tipo",
+      "actorLabel": "Attore",
+      "createdAtLabel": "Creato il",
+      "idLabel": "ID evento",
+      "sessionIdLabel": "ID sessione",
+      "payloadLabel": "Payload",
+      "systemActor": "sistema",
+      "baselineTitle": "Base di partenza",
+      "baselineBody": "Prima del primo evento — nessun evento in questa posizione."
+    },
+    "diagnosticInspector": {
+      "regionAriaLabel": "Diagnostiche strutturali in questa posizione",
+      "heading": "Diagnostiche",
+      "loading": "Caricamento delle diagnostiche…",
+      "error": "Impossibile caricare le diagnostiche per questa posizione.",
+      "retry": "Riprova",
+      "emptyTitle": "Nessuna diagnostica",
+      "emptyBody": "Il motore non segnala problemi strutturali in questa posizione.",
+      "blockingHeading": "Bloccanti",
+      "advisoryHeading": "Consultive",
+      "otherHeading": "Altre",
+      "affectedLabel": "Interessati",
+      "kind": {
+        "cycle": "Ciclo",
+        "contradiction": "Contraddizione",
+        "multi-warrant": "Garanzie multiple",
+        "dangling-claim": "Affermazione sospesa",
+        "coherency-hint": "Suggerimento di coerenza"
+      }
+    },
+    "export": {
+      "regionAriaLabel": "Esporta lo stato proiettato in questa posizione",
+      "heading": "Esporta",
+      "intro": "Clicca Esporta per recuperare lo stato in questa posizione.",
+      "exportButton": "Esporta",
+      "loading": "Esportazione in corso…",
+      "error": "Impossibile esportare lo stato per questa posizione.",
+      "retry": "Riprova",
+      "download": "Scarica JSON"
+    },
+    "changes": {
+      "regionAriaLabel": "Cosa è cambiato in questo passo",
+      "heading": "Modifiche",
+      "baselineTitle": "Base di partenza",
+      "baselineBody": "Prima del primo evento — non è ancora stato proiettato nulla.",
+      "emptyTitle": "Nessuna modifica al grafo",
+      "emptyBody": "Questo passo ha lasciato invariato il grafo proiettato.",
+      "nodesAddedLabel": "Nodi aggiunti",
+      "nodesRemovedLabel": "Nodi rimossi",
+      "nodesChangedLabel": "Nodi modificati",
+      "edgesAddedLabel": "Archi aggiunti",
+      "edgesRemovedLabel": "Archi rimossi",
+      "edgesChangedLabel": "Archi modificati"
+    },
+    "synthetic": {
+      "regionAriaLabel": "Scenari di sessione sintetici",
+      "heading": "Sessioni sintetiche",
+      "intro": "Genera una sessione sintetica da esaminare — non servono partecipanti dal vivo.",
+      "loading": "Caricamento degli scenari…",
+      "listError": "Impossibile caricare l'elenco degli scenari.",
+      "retry": "Riprova",
+      "empty": "Nessuno scenario disponibile.",
+      "generate": "Genera",
+      "generating": "Generazione in corso…",
+      "generateError": "Impossibile generare la sessione. Riprova.",
+      "scenario": {
+        "empty": {
+          "title": "Sessione vuota",
+          "description": "Una sessione spoglia: creata, con il moderatore e due dibattenti entrati. Nessuna struttura."
+        },
+        "structured": {
+          "title": "Sessione strutturata",
+          "description": "Un piccolo registro lavorato: un enunciato catturato, una proposta di classificazione, voti di accordo e un consolidamento."
+        },
+        "walkthrough": {
+          "title": "Sessione del percorso guidato",
+          "description": "Il dibattito di esempio completo: scomposizione, archi, annotazioni, contrassegni di assioma, una divisione interpretativa e un'istantanea — un registro profondo per esercitare il cursore e gli ispettori."
+        }
+      }
+    }
+  },
+  "snapshotList": {
+    "regionAriaLabel": "Istantanee della sessione",
+    "loading": "Caricamento delle istantanee…",
+    "error": "Impossibile caricare le istantanee.",
+    "retry": "Riprova",
+    "empty": "Ancora nessuna istantanea in questa sessione.",
+    "rowAriaLabel": "Salta all'istantanea {label} alla posizione {position, number}"
+  },
+  "diagnostics": {
+    "cycle": {
+      "title": "Ciclo nei sostegni",
+      "description": "Ciclo rilevato tra gli archi {role} tra: {nodes}",
+      "detail": "Questi enunciati si sostengono a vicenda in un anello chiuso, quindi nulla nell'anello è fondato al di fuori di sé. Questo è un ragionamento circolare.",
+      "action": "Spezza un arco di sostegno, scomponi un nodo nel ciclo, oppure fa' contrassegnare a un partecipante un nodo come assioma dove la catena termina."
+    },
+    "contradiction": {
+      "title": "Contraddizione",
+      "description": "{count, plural, one {# contraddizione} other {# contraddizioni}} tra enunciati concordati",
+      "detail": "Un arco di contraddizione concordato sussiste tra due enunciati la cui sostanza è concordata. Non possono essere entrambi veri nello stesso momento, quindi l'avanzamento è bloccato finché i partecipanti non affrontano il conflitto.",
+      "action": "Scomponi uno o entrambi gli enunciati, emendane uno per rimuovere il conflitto, oppure accetta la contraddizione come disaccordo di fondo e fa' contrassegnare a ciascuna parte la propria posizione come assioma."
+    },
+    "multi-warrant": {
+      "title": "Garanzie multiple",
+      "description": "{count, plural, =2 {Due garanzie collegano gli stessi dati alla stessa affermazione: {nodes}} other {# garanzie collegano gli stessi dati alla stessa affermazione: {nodes}}}",
+      "detail": "Due o più garanzie autorizzano la stessa inferenza dai dati all'affermazione lungo ponti diversi. Ogni garanzia si ancora a un aspetto diverso dell'affermazione, segnale forte che l'affermazione sta accorpando più cose.",
+      "action": "Valuta di scomporre l'affermazione così che ogni garanzia si agganci al componente che davvero autorizza. Consultiva: non è richiesta alcuna azione se i partecipanti non vedono l'accorpamento."
+    },
+    "dangling-claim": {
+      "title": "Affermazione sospesa",
+      "description": "L'affermazione non ha sostegni, confutazioni o ponti-verso in entrata: {nodes}",
+      "detail": "Un enunciato è posto come affermazione (qualcosa con cui ci si confronta) ma non ha alcuna giustificazione in entrata. Non è un errore — le affermazioni possono reggersi brevemente prima di essere sostenute — ma un'affermazione che resta sospesa viene implicitamente accettata o implicitamente concessa.",
+      "action": "Sollecita il difensore a sostenerla, oppure chiedi se l'affermazione viene concessa o accettata."
+    },
+    "coherency-hint": {
+      "title": "Suggerimento di coerenza",
+      "description": "{count, plural, one {# configurazione insolita rilevata: {kind}} other {# configurazioni insolite rilevate: {kind}}}",
+      "detail": "Il grafo contiene una configurazione insolita di archi o nodi — per esempio una garanzia incompleta (un ponte-da senza un ponte-verso corrispondente, o viceversa) o un arco di auto-contraddizione. Il sistema non blocca mai per questo; è solo consultivo.",
+      "action": "Rivedi la configurazione segnalata. Riparala se è stata un incidente, oppure lasciala se la struttura è intenzionale."
+    }
+  },
+  "errors": {
+    "bad-request": "La richiesta era malformata e non è stato possibile elaborarla.",
+    "unauthorized": "Devi accedere per continuare.",
+    "forbidden": "Non hai il permesso di compiere questa azione.",
+    "not-found": "Impossibile trovare l'elemento che stai cercando.",
+    "conflict": "Questa modifica è in conflitto con lo stato attuale. Aggiorna e riprova.",
+    "unprocessable-entity": "Lo stato attuale non consente questa azione.",
+    "internal-error": "Qualcosa è andato storto da parte nostra. Riprova.",
+    "unknown-message-type": "Il server non riconosce questo tipo di messaggio.",
+    "malformed-envelope": "Impossibile leggere il messaggio. Riconnettiti se il problema persiste.",
+    "too-many-subscriptions": "Questa connessione sta già osservando troppe sessioni. Chiudine una prima di aprirne un'altra.",
+    "too-many-catch-up-requests": "Troppe richieste di aggiornamento su questa connessione. Attendi un momento e riprova.",
+    "not-a-participant": "Solo i partecipanti a questa sessione possono compiere questa azione.",
+    "sequence-mismatch": "Qualcun altro ha appena agito su questa sessione. Aggiorna e riprova.",
+    "session-mismatch": "Questa azione si riferisce a una sessione diversa da quella su cui stai lavorando.",
+    "not-a-moderator": "Solo il moderatore può compiere questa azione.",
+    "proposal-not-found": "Quella proposta non esiste più.",
+    "proposal-not-pending": "Quella proposta non è più in sospeso e non può essere votata.",
+    "proposal-already-committed": "Quella proposta è già stata consolidata.",
+    "proposal-already-meta-disagreement": "Quella proposta è già stata contrassegnata come meta-disaccordo.",
+    "target-entity-not-found": "Impossibile trovare l'elemento a cui questa proposta si riferisce.",
+    "already-voted": "Hai già votato su questa proposta.",
+    "no-prior-agree": "Puoi ritirare solo un voto a cui avevi precedentemente acconsentito.",
+    "self-vote-not-allowed": "Non puoi votare sulla tua stessa proposta.",
+    "unanimous-agree-required": "Ogni partecipante deve essere d'accordo prima che questa proposta possa essere consolidata.",
+    "axiom-mark-not-self": "Puoi contrassegnare come assioma solo la tua stessa posizione.",
+    "inapplicable-to-facet": "Questa azione non si applica a questo tipo di enunciato.",
+    "illegal-state-transition": "Quel cambiamento di stato non è consentito dallo stato attuale.",
+    "methodology-not-exhausted": "La metodologia deve essere esaurita prima di poter compiere questa azione.",
+    "role-already-filled": "Quel ruolo è già occupato in questa sessione.",
+    "user-already-joined": "Quell'utente è già entrato in questa sessione.",
+    "user-not-found": "Impossibile trovare quell'utente.",
+    "cannot-remove-moderator": "L'organizzatore della sessione non può essere rimosso.",
+    "entity-not-referenceable": "Non puoi fare riferimento a quell'elemento da nessuna sessione che puoi vedere.",
+    "entity-already-included": "Quell'elemento fa già parte di questa sessione.",
+    "unknown": "Si è verificato un errore imprevisto. Riprova."
+  }
+}
