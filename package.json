@@ -81,10 +81,8 @@
   },
   "pnpm": {
     "overrides": {
-      "vitest>vite": "^7.0.0",
-      "vite-node>vite": "^7.0.0",
-      "@vitest/mocker>vite": "^7.0.0",
-      "esbuild": ">=0.28.1"
+      "esbuild@>=0.27.3 <0.28.1": ">=0.28.1",
+      "ws@>=8.0.0 <8.21.0": ">=8.21.0"
     }
   }
 }
