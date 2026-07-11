@@ -25,6 +25,8 @@ lives in the git log and the project WBS (`tasks/`).
 
 ## Unreleased
 
+## 2026.07.11
+
 - **Italian (`it-IT`) UI localization.** Added a fourth supported
   locale: a full Italian catalog across every surface (moderator,
   participant, audience, replay, landing), wired through
@@ -33,7 +35,12 @@ lives in the git log and the project WBS (`tasks/`).
   walkthrough demo content overlay, the landing-page locale switcher,
   and the native-speaker review pipeline (`make sync-reviews`). The
   Italian glossary still awaits native-speaker + philosophical sign-off
-  (tracked in `packages/i18n-catalogs/src/catalogs/it-IT.review.json`).
+  (tracked in `packages/i18n-catalogs/src/catalogs/it-IT.review.json`)
+  (1a574b5c).
+- **Security hardening**: addressed Dependabot security alerts for `ws`
+  (CVE-2026-48779) and `react-router` (CVE-2026-53663) (5f1b979a).
+- **Dependency maintenance**: dependency updates across all workspaces
+  (b89de2ef).
 
 ## 2026.06.16
 
